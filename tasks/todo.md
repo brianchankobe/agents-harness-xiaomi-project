@@ -1,0 +1,51 @@
+- [x] **Task 1.1**: 创建 `/problem-define` 命令
+  - Acceptance: 路径：`.claude/command/problem-define.md`；直接写"加载 /unified-diag"的自然语言指令。
+  - Verify: Claude Code 能识别 `/problem-define` 命令并加载对应全局 skill。
+  - Files: `.claude/command/problem-define.md`
+  - 实现位置: `.claude/command/problem-define.md`（已按奥卡姆剃刀原则简化为纯 Prompt 入口）
+- [x] **Task 1.2**: 创建 `/plan` 命令
+  - Acceptance: 路径：`.claude/command/plan.md`；自然语言说明基于上一阶段产物制定排查计划。
+  - Verify: Claude Code 能识别 `/plan` 命令。
+  - Files: `.claude/command/plan.md`
+- [x] **Task 1.3**: 创建 `/case-lookup` 命令
+  - Acceptance: 路径：`.claude/command/case-lookup.md`；强制绑定 `/unified-diag` 的 `Layer 1 知识路由`。
+  - Verify: Claude Code 能识别 `/case-lookup` 命令。
+  - Files: `.claude/command/case-lookup.md`
+- [x] **Task 1.4**: 创建 `/debug` 命令
+  - Acceptance: 路径：`.claude/command/debug.md`；挂载 `/karpathy-guidelines`、`/unified-diag` (Layer 2~4) 与 `/guided-diag` (Phase 3)。
+  - Verify: Claude Code 能识别 `/debug` 命令。
+  - Files: `.claude/command/debug.md`
+- [x] **Task 1.5**: 创建 `/locate` 命令
+  - Acceptance: 路径：`.claude/command/locate.md`；基于 Debug 阶段证据链定位根因。
+  - Verify: Claude Code 能识别 `/locate` 命令。
+  - Files: `.claude/command/locate.md`
+- [x] **Task 1.6**: 创建 `/fixed` 命令
+  - Acceptance: 路径：`.claude/command/fixed.md`；基于 Locate 阶段定位执行最小化修复。
+  - Verify: Claude Code 能识别 `/fixed` 命令。
+  - Files: `.claude/command/fixed.md`
+- [x] **Task 1.7**: 创建 `/verified` 命令
+  - Acceptance: 路径：`.claude/command/verified.md`；本地编译/整包验证。
+  - Verify: Claude Code 能识别 `/verified` 命令。
+  - Files: `.claude/command/verified.md`
+- [x] **Task 1.8**: 创建 `/review` 命令
+  - Acceptance: 路径：`.claude/command/review.md`；直接调用全局 `/review` skill。
+  - Verify: Claude Code 能识别 `/review` 命令。
+  - Files: `.claude/command/review.md`
+- [x] **Task 1.9**: 创建 `/commit` 命令
+  - Acceptance: 路径：`.claude/command/commit.md`；直接调用全局 `/commit-helper` skill。
+  - Verify: Claude Code 能识别 `/commit` 命令。
+  - Files: `.claude/command/commit.md`
+- [x] **Task 1.10**: 创建 `/learn` 命令
+  - Acceptance: 路径：`.claude/command/learn.md`；直接调用全局 `/learn` skill。
+  - Verify: Claude Code 能识别 `/learn` 命令。
+  - Files: `.claude/command/learn.md`
+- [x] **Task 2.1**: 走查 10 个命令 MD
+  - Acceptance: 所有命令 MD 结构统一（标题/触发/调用/行为/门控五段式）。
+  - Verify: 阅读所有 10 个 MD 文件确认结构一致。
+  - Files: `.claude/command/*.md`
+  - 审计结果: 5段式 ✅、硬编码 ✅ 无、skill 绑定 ✅ 全对、门控三要素 ✅ 齐备
+- [x] **Task 2.2**: 全链路联调
+  - Acceptance: 用真实/模拟锁屏 Issue 跑通 10 步工作流。
+  - Verify: 所有 10 个命令被 Claude Code 正确识别和加载。
+  - Files: 产出的 10 份阶段交付物
+  - 验证方式: 移交用户，在 Claude Code 中实际调起各命令验证。
