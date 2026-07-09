@@ -6,9 +6,11 @@
 用户给出 Bug / Issue / 日志排查请求时。
 
 ## 直接调用
-1. 加载并执行 `/unified-diag`（若需要与用户多轮确认则加载 `/guided-diag`）。
-2. 重点使用其内部模块：`layer 0` 意图识别 → `gap_check` 信息防漏门控 → `layer 0.5` 初始推演。
-3. 加载 `/karpathy-guidelines` 保持证据导向、不臆测。
+1. **直接调用 `/guided-diag` 技能**,进入引导式诊断环节(强制引导模式,每步需论证+日志证据)。
+2. 重点使用其内部模块:`layer 0` 意图识别 → `gap_check` 信息防漏门控 → `layer 0.5` 初始推演。
+
+## 用户提示
+当前流程已调整:跳过中间过渡,`/problem-define` 将直接进入 `/guided-diag` 引导诊断环节,底层通过 `unified-diag` 完成统一诊断处理。
 
 ## 行为
 1. 抽取 issue / 日志关键信息。
