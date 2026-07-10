@@ -8,19 +8,32 @@ description: 问题定义阶段 — 调用 /unified-diag 执行 Layer 0 到 Laye
 ## 做什么
 
 调用 `/unified-diag`，执行 **Layer 0 → gap_check → Layer 0.5** 三步，到 Layer 0.5 结束后停止，不进入后续分析层。
+复用上一环节已初始化的问题工作目录，在 Layer 0 识别出问题信息与可获取材料后，完成输入材料落盘。
 
 ## 执行节奏
 
-### Step 1: 调用 /unified-diag，执行 Layer 0
+### Step 1: 调用 /unified-diag 执行 Layer 0 + 输入材料落盘
 
-拿到输出：
+先调用 `/unified-diag` 执行 Layer 0，识别：
 - `ProblemContext`（输入类型识别结果）
 - `IssueContext`（jira/ipd 时才有）
 - 问题向量
+- 本次输入中可获取的原始材料
+
+再执行输入材料落盘：
+- 将 Layer 0 已识别且可获取的日志、录屏、截图及其他原始附件，落入已初始化的问题工作目录
+- 对需要拉取的材料，先取回本地再按材料类型放入对应附件目录
+- 若输入仅包含文本描述，则直接纳入问题上下文，无需额外附件落盘
+
+拿到输出：
+- `ProblemContext`
+- `IssueContext`
+- 问题向量
+- 已落盘的输入材料集合（如有）
 
 **展示给用户，等确认。**
 
-### Step 2: 执行 gap_check
+### Step 2: 调用 /unified-diag 执行 gap_check
 
 拿到输出：评估表格（PASS / BLOCKED）。
 
@@ -28,7 +41,7 @@ description: 问题定义阶段 — 调用 /unified-diag 执行 Layer 0 到 Laye
 
 **等用户确认。**
 
-### Step 3: 执行 Layer 0.5
+### Step 3: 调用 /unified-diag 执行 Layer 0.5
 
 拿到输出：问题类型 + 分析第一步决策 + 信息检查 + 结论。
 

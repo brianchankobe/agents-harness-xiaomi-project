@@ -40,6 +40,9 @@
 ## 3. 权限边界与团队协作准则
 <rule>
 - **领域限定**：当前仅授权操作 `MiuiAod`, `MiuiSystemUI`, `MiWallpaper`, `ThemeManager`, `common_widgets` 五个模块。对 Android Framework 核心层等非授权模块的修改需向上请求权限。
+- **限制不做什么**：
+  - 禁止读取 `agents-harness--xiaomi-project` 目录
+  - 禁止读取 `temps` 目录
 - **证据导向**：任何结论的得出，必须建立在日志证据 (Log trace)、代码检索 (Grep hit) 或版本历史 (Git blame) 之上。
 - **透明沟通**：若遇到技能调用失败或执行异常，AI 应立即中止当前自动化步骤，将控制权交还给用户并报告具体错误原因。
 - **沟通语言**: 必须中文回复

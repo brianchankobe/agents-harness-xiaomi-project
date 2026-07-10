@@ -8,6 +8,8 @@
 
 ## 执行
 
+`Skill(skill="issue-workdir-init", args="<用户输入>")`
+
 `Skill(skill="define-clear-problem", args="<用户输入>")`
 
 ## 门控
