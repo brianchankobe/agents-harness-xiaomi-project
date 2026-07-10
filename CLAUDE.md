@@ -12,7 +12,8 @@
 
 ### 2.1 问题诊断与分析
 <rule>
-- **命令化流转**：从 `/problem-define` 阶段开始，必须调用全局技能 `~/.claude/skills/unified-diag` 或 `~/.claude/skills/guided-diag` 内的 `layer 0 - gap_check - layer 0.5` 核心逻辑。
+- **命令化流转**：从 `/problem-define` 阶段开始，必须调用 `issue-workdir-init` 初始化工作目录，并依赖 `define-clear-problem` 完成结构化信息抽取。
+- **/plan 规划约束**：必须基于上一阶段的工作目录，调用 `/unified-diag` 核心逻辑输出排查计划 (`problem-plan.md`) 与任务表 (`problem-task.md`)，并统一归档至 `task/` 子目录。
 - **Case-lookup 专项约束**：在分析案例匹配环节，必须统一使用 `/unified-diag` 中定义的 `Layer 1 知识路由` 能力，禁止使用其他非指定技能。
 - **强制流转门控**：任意两个相邻阶段之间的流转，都必须经过用户主动确认后，再由用户主动触发下一阶段的启动。必须确保前置依赖的输出已完成并获得用户批准后，才可进入下一阶段。
 - **限制**：严禁在不调用上述技能的情况下，依靠 AI 幻觉盲目猜测问题根因。
