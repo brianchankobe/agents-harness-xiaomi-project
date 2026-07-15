@@ -1,0 +1,4 @@
+- [x] 根目录下存在 `AGENTS.md` 文件，且 `AGENT.md` 已移除。
+- [x] `CLAUDE.md` 文件的第一行包含 `@AGENTS.md`。
+- [x] `docs/README.md` 中的文件名已全部更新为 `AGENTS.md`。
+- [x] `docs/README.md` 中的描述准确区分了 `CLAUDE.md` 的自动加载与 `AGENTS.md` 的引用加载关系。

@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # CLAUDE.md: AI 协作规范与开发准则
 
 本文档定义了小米锁屏生态诊断工作流项目（Agent Harness）的开发规范、权限边界以及 AI 工具的调用约束。所有的 AI 代理（包括 Claude Code 及 Trae IDE）在介入本项目时，必须严格遵守以下底层规则。
