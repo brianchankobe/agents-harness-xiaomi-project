@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小米锁屏生态 · Agent Harness 汇报</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --card-hover: #273449;
+            --title: #38bdf8;
+            --accent: #a78bfa;
+            --code: #fbbf24;
+            --result: #4ade80;
+            --muted: #94a3b8;
+            --border: #334155;
+            --warn: #f97316;
+            --danger: #ef4444;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            line-height: 1.7;
+            background: linear-gradient(180deg, #0f172a 0%, #0b1220 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            padding: 2rem 1rem 4rem;
+        }
+        .container { max-width: 1100px; margin: 0 auto; }
+        header {
+            text-align: center;
+            padding: 3rem 1rem 2rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 2.5rem;
+        }
+        .badge {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--title);
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 1rem;
+        }
+        h1 {
+            color: var(--title);
+            font-size: 2.4rem;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+        .subtitle {
+            color: var(--muted);
+            font-size: 1.05rem;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+        .meta {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            margin-top: 1.5rem;
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+        .meta span::before { content: "•"; margin-right: 0.5rem; color: var(--accent); }
+
+        .card {
+            background: var(--card);
+            border-radius: 14px;
+            padding: 1.75rem 2rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border);
+            transition: transform 0.2s, border-color 0.2s;
+        }
+        .card:hover { border-color: rgba(56, 189, 248, 0.3); }
+        h2 {
+            color: var(--title);
+            font-size: 1.3rem;
+            margin-bottom: 1.2rem;
+            border-left: 4px solid var(--title);
+            padding-left: 0.85rem;
+        }
+        h3 {
+            color: var(--accent);
+            font-size: 1.05rem;
+            margin: 1.2rem 0 0.6rem;
+            font-weight: 600;
+        }
+        p { color: #cbd5e1; margin-bottom: 0.8rem; }
+        code {
+            background: var(--border);
+            padding: 0.15rem 0.45rem;
+            border-radius: 4px;
+            color: var(--code);
+            font-family: "SF Mono", Consolas, "Courier New", monospace;
+            font-size: 0.88em;
+        }
+        pre {
+            background: #0b1220;
+            padding: 1rem 1.2rem;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 0.8rem 0;
+            border: 1px solid var(--border);
+            font-size: 0.85rem;
+        }
+        pre code { background: none; padding: 0; }
+        .highlight { color: var(--result); font-weight: 600; }
+        .muted { color: var(--muted); }
+        .warn { color: var(--warn); }
+        .danger { color: var(--danger); }
+
+        /* Module grid */
+        .module-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .module {
+            background: #0b1220;
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--title);
+            border-radius: 10px;
+            padding: 1.2rem;
+        }
+        .module.layer-1 { border-left-color: #4ade80; }
+        .module.layer-2 { border-left-color: var(--title); }
+        .module.layer-3 { border-left-color: var(--accent); }
+        .module h4 {
+            color: #fff;
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .module h4 .tag {
+            font-size: 0.65rem;
+            padding: 0.15rem 0.5rem;
+            border-radius: 999px;
+            background: var(--border);
+            color: var(--muted);
+            font-weight: 500;
+        }
+        .module.layer-1 h4 .tag { background: rgba(74, 222, 128, 0.15); color: #4ade80; }
+        .module.layer-2 h4 .tag { background: rgba(56, 189, 248, 0.15); color: var(--title); }
+        .module.layer-3 h4 .tag { background: rgba(167, 139, 250, 0.15); color: var(--accent); }
+        .module p { font-size: 0.88rem; margin-bottom: 0.5rem; }
+        .module .deps { font-size: 0.78rem; color: var(--muted); }
+
+        /* Dependency diagram */
+        .deps-graph {
+            background: #0b1220;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+            border: 1px solid var(--border);
+            overflow-x: auto;
+        }
+        .deps-graph svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+
+        /* Workflow steps */
+        .workflow {
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            margin-top: 1rem;
+        }
+        .step {
+            background: #0b1220;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1rem 1.2rem;
+            display: grid;
+            grid-template-columns: 60px 1fr auto;
+            gap: 1rem;
+            align-items: center;
+            transition: all 0.2s;
+        }
+        .step:hover { border-color: var(--title); transform: translateX(4px); }
+        .step .num {
+            width: 44px; height: 44px;
+            background: linear-gradient(135deg, var(--title), var(--accent));
+            color: #0f172a;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: 1.1rem;
+        }
+        .step .body h4 { color: #fff; font-size: 0.98rem; margin-bottom: 0.25rem; }
+        .step .body p { font-size: 0.82rem; color: var(--muted); margin: 0; }
+        .step .cmd {
+            background: rgba(251, 191, 36, 0.12);
+            color: var(--code);
+            padding: 0.3rem 0.7rem;
+            border-radius: 6px;
+            font-family: "SF Mono", monospace;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        /* Tracker */
+        .tracker {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin: 1rem 0;
+        }
+        .tracker-pill {
+            padding: 0.4rem 0.9rem;
+            background: var(--border);
+            color: var(--muted);
+            border-radius: 999px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            user-select: none;
+            border: 1px solid transparent;
+            transition: all 0.15s;
+        }
+        .tracker-pill:hover { background: #475569; }
+        .tracker-pill.done {
+            background: rgba(74, 222, 128, 0.15);
+            color: var(--result);
+            border-color: var(--result);
+        }
+        .tracker-pill.in-progress {
+            background: rgba(56, 189, 248, 0.15);
+            color: var(--title);
+            border-color: var(--title);
+        }
+        .tracker-reset {
+            background: transparent;
+            color: var(--muted);
+            border: 1px solid var(--border);
+            padding: 0.4rem 0.9rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .tracker-reset:hover { color: var(--danger); border-color: var(--danger); }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0.8rem;
+            font-size: 0.9rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 0.7rem 0.8rem;
+            border-bottom: 1px solid var(--border);
+        }
+        th {
+            background: #0b1220;
+            color: var(--title);
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+        tr:hover td { background: rgba(56, 189, 248, 0.04); }
+
+        /* Tag chips */
+        .chip {
+            display: inline-block;
+            padding: 0.15rem 0.55rem;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            background: var(--border);
+            color: var(--muted);
+        }
+        .chip.dep { background: rgba(167, 139, 250, 0.15); color: var(--accent); }
+        .chip.optional { background: rgba(148, 163, 184, 0.15); color: var(--muted); }
+
+        /* Callout */
+        .callout {
+            border-left: 4px solid var(--warn);
+            background: rgba(249, 115, 22, 0.08);
+            padding: 1rem 1.2rem;
+            border-radius: 8px;
+            margin: 1rem 0;
+        }
+        .callout.info { border-color: var(--title); background: rgba(56, 189, 248, 0.08); }
+        .callout.success { border-color: var(--result); background: rgba(74, 222, 128, 0.08); }
+
+        /* Progress bar */
+        .progress-wrap {
+            background: var(--border);
+            border-radius: 999px;
+            height: 10px;
+            margin: 1rem 0;
+            overflow: hidden;
+        }
+        .progress-bar {
+            background: linear-gradient(90deg, var(--title), var(--accent));
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .progress-text {
+            text-align: right;
+            color: var(--muted);
+            font-size: 0.85rem;
+            margin-top: 0.3rem;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.82rem;
+            margin-top: 3rem;
+            padding-top: 2rem;
+            border-top: 1px solid var(--border);
+        }
+
+        @media (max-width: 640px) {
+            h1 { font-size: 1.7rem; }
+            .step { grid-template-columns: 50px 1fr; }
+            .step .cmd { grid-column: 1 / -1; text-align: center; }
+            .card { padding: 1.3rem 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <header>
+        <span class="badge">PROJECT HARNESS REPORT</span>
+        <h1>小米锁屏生态 · Agent Harness 汇报</h1>
+        <p class="subtitle">基于 5 大模块依赖地图与 10 步智能诊断工作流，构建可命令式触发的端到端工程化排障体系。</p>
+        <div class="meta">
+            <span>5 个核心模块</span>
+            <span>10 步诊断工作流</span>
+            <span>10 条命令触发器</span>
+            <span>2026-07-21</span>
+        </div>
+    </header>
+
+    <!-- 1. 项目概览 -->
+    <section class="card">
+        <h2>1. 项目概览</h2>
+        <p>本项目基于 <code>AGENTS.md</code> 索引,围绕小米锁屏生态的 5 大核心模块,搭建了由 <strong>10 步标准智能诊断工作流</strong> 与 <strong>命令式触发机制</strong> 组成的 Agent Harness 工程体系。整套设计参考 <code>spec-plan-build-verify-review-ship</code> 命令行工作流范式,实现了诊断全流程的<strong>命令行可控、阶段强依赖、用户主动确认</strong>。</p>
+
+        <div class="callout info">
+            <strong>设计目标</strong>:
+            <ul style="margin-top:0.5rem; padding-left:1.4rem;">
+                <li>将分散的 5 个仓库纳入统一排障视野,明确职责边界</li>
+                <li>用 10 步工作流把"定义-检索-规划-调试-定位-修复-验证-评审-提交-沉淀"串成闭环</li>
+                <li>通过 <code>/problem-define</code> … <code>/learn</code> 等命令实现显式流转,杜绝 Agent 跳跃式操作</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- 2. 核心模块地图 -->
+    <section class="card">
+        <h2>2. 核心模块地图与职责边界</h2>
+        <p>项目当前纳入 5 个存在强依赖关联的模块,后续支持根据业务依赖扩展新增仓库。</p>
+
+        <div class="module-grid">
+            <div class="module layer-1">
+                <h4>common_widgets <span class="tag">L1 底层</span></h4>
+                <p>基础组件库,提供时钟组件 AAR SDK,为 AOD、锁屏、主题三大模块提供通用的时钟渲染、布局和核心计算支撑。</p>
+                <p class="deps">边界:禁止引入特定于上层业务的强耦合代码。</p>
+            </div>
+            <div class="module layer-2">
+                <h4>MiuiAod <span class="tag">L2 编辑控制</span></h4>
+                <p>锁屏编辑与息屏显示控制。负责锁屏个性化编辑(一站式编辑、十字楼等)与 AOD(息屏显示)功能。</p>
+                <p class="deps">依赖: <code>common_widgets</code>;横向与 <code>MiuiSystemUI</code> 状态流转联动。</p>
+            </div>
+            <div class="module layer-2">
+                <h4>MiuiSystemUI <span class="tag">L2 系统级</span></h4>
+                <p>系统级显示与交互。负责锁屏整体显示、通知面板布局、系统解锁流程等。</p>
+                <p class="deps">依赖: <code>common_widgets</code>;接收 <code>MiuiAod</code> 个性化配置进行渲染。</p>
+            </div>
+            <div class="module layer-3">
+                <h4>MiWallpaper <span class="tag">L3 渲染引擎</span></h4>
+                <p>系统壁纸引擎。负责系统壁纸管理、特效渲染(景深、模糊计算)及生命周期管理。</p>
+                <p class="deps">边界:独立渲染管线,主要通过 API 与跨进程通信交互。</p>
+            </div>
+            <div class="module layer-3">
+                <h4>ThemeManager <span class="tag">L3 数据层</span></h4>
+                <p>主题与个性化数据。负责系统个性化锁屏模板缩略图、主题个性化预置壁纸显示,并将结果回传至锁屏编辑流程。</p>
+                <p class="deps">依赖:高度依赖 <code>MiuiAod</code> 编辑数据结构。</p>
+            </div>
+        </div>
+
+        <h3>2.1 模块依赖关系图</h3>
+        <div class="deps-graph">
+            <svg viewBox="0 0 900 280" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                        <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+                    </marker>
+                </defs>
+                <!-- L1 -->
+                <rect x="350" y="20" width="200" height="56" rx="10" fill="#0b1220" stroke="#4ade80" stroke-width="2"/>
+                <text x="450" y="45" text-anchor="middle" fill="#4ade80" font-size="14" font-weight="bold">common_widgets</text>
+                <text x="450" y="62" text-anchor="middle" fill="#94a3b8" font-size="10">L1 · 基础组件</text>
+
+                <!-- L2 left -->
+                <rect x="80" y="140" width="200" height="56" rx="10" fill="#0b1220" stroke="#38bdf8" stroke-width="2"/>
+                <text x="180" y="165" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="bold">MiuiAod</text>
+                <text x="180" y="182" text-anchor="middle" fill="#94a3b8" font-size="10">L2 · 锁屏编辑 / AOD</text>
+
+                <!-- L2 right -->
+                <rect x="620" y="140" width="200" height="56" rx="10" fill="#0b1220" stroke="#38bdf8" stroke-width="2"/>
+                <text x="720" y="165" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="bold">MiuiSystemUI</text>
+                <text x="720" y="182" text-anchor="middle" fill="#94a3b8" font-size="10">L2 · 系统级显示</text>
+
+                <!-- L3 left -->
+                <rect x="80" y="220" width="200" height="56" rx="10" fill="#0b1220" stroke="#a78bfa" stroke-width="2"/>
+                <text x="180" y="245" text-anchor="middle" fill="#a78bfa" font-size="14" font-weight="bold">ThemeManager</text>
+                <text x="180" y="262" text-anchor="middle" fill="#94a3b8" font-size="10">L3 · 主题数据</text>
+
+                <!-- L3 right -->
+                <rect x="620" y="220" width="200" height="56" rx="10" fill="#0b1220" stroke="#a78bfa" stroke-width="2"/>
+                <text x="720" y="245" text-anchor="middle" fill="#a78bfa" font-size="14" font-weight="bold">MiWallpaper</text>
+                <text x="720" y="262" text-anchor="middle" fill="#94a3b8" font-size="10">L3 · 壁纸引擎</text>
+
+                <!-- Arrows -->
+                <line x1="400" y1="76" x2="220" y2="140" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+                <line x1="500" y1="76" x2="680" y2="140" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+                <line x1="180" y1="196" x2="180" y2="220" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow)"/>
+                <line x1="240" y1="168" x2="640" y2="168" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#arrow)"/>
+                <line x1="660" y1="196" x2="260" y2="248" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2 4"/>
+            </svg>
+        </div>
+        <p class="muted" style="text-align:center; margin-top:0.5rem; font-size:0.82rem;">实线 = 强编译依赖;虚线 = 状态/数据联动</p>
+    </section>
+
+    <!-- 3. 10 步工作流 -->
+    <section class="card">
+        <h2>3. 核心智能诊断工作流(10 步)</h2>
+        <p>基于 AI Agent 能力,锁屏生态排障遵循以下 10 步核心工作流,允许结合实际场景微调。</p>
+
+        <div class="workflow">
+            <div class="step">
+                <div class="num">1</div>
+                <div class="body">
+                    <h4>Problem-define · 问题定义</h4>
+                    <p>依托 <code>define-clear-problem</code>,附件落盘 → Layer 0 / gap_check / Layer 0.5 → 输出结构化文档,用户核验通过方可流转。</p>
+                </div>
+                <code class="cmd">/problem-define</code>
+            </div>
+            <div class="step">
+                <div class="num">2</div>
+                <div class="body">
+                    <h4>Case-lookup · 案例匹配</h4>
+                    <p>在工作目录创建 <code>case/</code>,强制使用 <code>/unified-diag</code> 的 Layer 1 知识路由,输出 <code>case-match-info.md</code>。</p>
+                </div>
+                <code class="cmd">/case-lookup</code>
+            </div>
+            <div class="step">
+                <div class="num">3</div>
+                <div class="body">
+                    <h4>Plan · 分析规划</h4>
+                    <p>进入 <strong>plan mode</strong>,基于问题定义与案例经验进行路径规划,输出 <code>problem-plan.md</code> + <code>problem-task.md</code> 至 <code>task/</code>。</p>
+                </div>
+                <code class="cmd">/plan</code>
+            </div>
+            <div class="step">
+                <div class="num">4</div>
+                <div class="body">
+                    <h4>Debug · 代码调试</h4>
+                    <p>除 <code>/karpathy-guidelines</code> 外,加载 <code>/unified-diag</code>(Layer 2/3/偶现门控/铁律/Layer 4)与 <code>/guided-diag</code> 收集运行时证据。</p>
+                </div>
+                <code class="cmd">/debug</code>
+            </div>
+            <div class="step">
+                <div class="num">5</div>
+                <div class="body">
+                    <h4>Locate · 根因定位</h4>
+                    <p>依托 Debug 阶段综合技能输出,通过证据链精确定位异常模块、文件及具体代码行。</p>
+                </div>
+                <code class="cmd">/locate</code>
+            </div>
+            <div class="step">
+                <div class="num">6</div>
+                <div class="body">
+                    <h4>Fixed · 修复实施</h4>
+                    <p>遵照 <code>/karpathy-guidelines</code> 在限定模块边界内执行代码修改,保持修改最小化。</p>
+                </div>
+                <code class="cmd">/fixed</code>
+            </div>
+            <div class="step">
+                <div class="num">7</div>
+                <div class="body">
+                    <h4>Verified · 效果验证</h4>
+                    <p>本地编译验证,或推送测试包确保修复有效且无副作用。</p>
+                </div>
+                <code class="cmd">/verified</code>
+            </div>
+            <div class="step">
+                <div class="num">8</div>
+                <div class="body">
+                    <h4>Review · 代码评审</h4>
+                    <p>作为独立评审指令,直接调用全局 <code>/review</code> 技能,自动化输出改动评审报告。</p>
+                </div>
+                <code class="cmd">/review</code>
+            </div>
+            <div class="step">
+                <div class="num">9</div>
+                <div class="body">
+                    <h4>Commit · Gerrit 提交</h4>
+                    <p>作为独立提交指令,直接调用全局 <code>/commit-helper</code>,完成 Bugfix Checklist 并生成标准化 Commit Message 推送。</p>
+                </div>
+                <code class="cmd">/commit</code>
+            </div>
+            <div class="step">
+                <div class="num">10</div>
+                <div class="body">
+                    <h4>Learn · 案例沉淀</h4>
+                    <p>作为独立沉淀指令,调用全局 <code>/learn</code> 执行知识沉淀,并生成本地归档 <code>case-deposition.md</code>(症状/根因/修复/教训)。</p>
+                </div>
+                <code class="cmd">/learn</code>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. 流转门控 -->
+    <section class="card">
+        <h2>4. 命令式触发与阶段依赖规则</h2>
+        <p>采用命令式触发模式启动全流程,实现智能诊断全流程的命令行可控执行。<strong>任意两阶段之间的流转,都必须经用户主动确认后,再由用户主动触发下一阶段。</strong></p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>阶段</th>
+                    <th>触发命令</th>
+                    <th>依赖技能</th>
+                    <th>流转门控</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>1. 问题定义</td>
+                    <td><code>/problem-define</code></td>
+                    <td><span class="chip dep">issue-workdir-init</span> <span class="chip dep">define-clear-problem</span></td>
+                    <td>用户核验后 <code>/case-lookup</code></td>
+                </tr>
+                <tr>
+                    <td>2. 案例匹配</td>
+                    <td><code>/case-lookup</code></td>
+                    <td><span class="chip dep">/unified-diag (L1)</span></td>
+                    <td>用户核验后 <code>/plan</code></td>
+                </tr>
+                <tr>
+                    <td>3. 分析规划</td>
+                    <td><code>/plan</code></td>
+                    <td><span class="chip dep">plan mode</span></td>
+                    <td>用户核验后 <code>/debug</code></td>
+                </tr>
+                <tr>
+                    <td>4. 代码调试</td>
+                    <td><code>/debug</code> & <code>/locate</code></td>
+                    <td><span class="chip dep">/karpathy-guidelines</span> <span class="chip dep">/unified-diag</span> <span class="chip dep">/guided-diag</span></td>
+                    <td>用户核验后 <code>/fixed</code></td>
+                </tr>
+                <tr>
+                    <td>5. 修复实施</td>
+                    <td><code>/fixed</code> & <code>/verified</code></td>
+                    <td><span class="chip dep">/karpathy-guidelines</span></td>
+                    <td>用户核验后 <code>/review</code></td>
+                </tr>
+                <tr>
+                    <td>6. 代码评审</td>
+                    <td><code>/review</code></td>
+                    <td><span class="chip dep">/review</span></td>
+                    <td>用户核验后 <code>/commit</code></td>
+                </tr>
+                <tr>
+                    <td>7. Gerrit 提交</td>
+                    <td><code>/commit</code></td>
+                    <td><span class="chip dep">/commit-helper</span></td>
+                    <td>用户核验后 <code>/learn</code></td>
+                </tr>
+                <tr>
+                    <td>8. 案例沉淀</td>
+                    <td><code>/learn</code></td>
+                    <td><span class="chip dep">/learn</span></td>
+                    <td>归档完成,流程结束</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="callout">
+            <strong>流转规则</strong>:必须确保前置依赖的输出已完成并获得用户批准后,由用户主动触发进入下一阶段。任意两个相邻阶段之间的流转,都必须经过用户主动确认后,再由用户主动触发下一阶段的启动。
+        </div>
+    </section>
+
+    <!-- 5. 实时进度跟踪 -->
+    <section class="card">
+        <h2>5. 工作流实时进度跟踪</h2>
+        <p>点击下方 Pill 切换阶段状态(待办 → 进行中 → 完成),实时查看当前诊断进度。</p>
+
+        <div class="progress-wrap">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div class="progress-text" id="progressText">已完成 0 / 10 步</div>
+
+        <div class="tracker" id="tracker"></div>
+        <div style="margin-top:0.5rem;">
+            <button class="tracker-reset" onclick="resetTracker()">重置进度</button>
+        </div>
+    </section>
+
+    <!-- 6. 关键设计原则 -->
+    <section class="card">
+        <h2>6. 关键设计原则</h2>
+
+        <h3>6.1 阶段强依赖</h3>
+        <p>每个阶段的输入,都强依赖上一阶段的产出物(如工作目录、结构化文档、匹配案例、计划表)。<span class="warn">禁止跨阶段跳转</span>。</p>
+
+        <h3>6.2 用户主动确认</h3>
+        <p>任意两阶段之间的流转,必须经用户主动确认后再触发下一阶段命令。这是为了避免 Agent 在缺少关键上下文时做出"跳跃式"决策。</p>
+
+        <h3>6.3 模块边界限定</h3>
+        <p>修改必须限定在所属模块边界内。底层模块(如 <code>common_widgets</code>)严禁引入上层业务耦合;壁纸引擎与锁屏编辑层应保持解耦。</p>
+
+        <h3>6.4 知识沉淀闭环</h3>
+        <p>每个 Bugfix 都必须完成 <code>/learn</code> 阶段,把症状、根因、修复方案、教训同时沉淀到<strong>全局</strong>(<code>/learn</code> 技能)与<strong>本地</strong>(<code>case-deposition.md</code>),形成可复用资产。</p>
+
+        <h3>6.5 偶现问题额外门控</h3>
+        <p>对偶现问题,在 Debug 阶段启用额外门控,收集更完整的运行时证据,避免基于单点日志做出误判。</p>
+    </section>
+
+    <!-- 7. 当前状态 / 下一步 -->
+    <section class="card">
+        <h2>7. 当前项目状态与下一步</h2>
+        <div class="callout success">
+            <strong>已完成</strong>
+            <ul style="margin-top:0.5rem; padding-left:1.4rem;">
+                <li>5 大核心模块的职责边界与依赖关系已索引至 <code>AGENTS.md</code></li>
+                <li>10 步诊断工作流与对应命令触发器已设计完毕</li>
+                <li>阶段强依赖规则与用户主动确认门控已建立</li>
+                <li>5 个 <code>/problem-define</code> ~ <code>/learn</code> 命令文档与配套 Skill 已落地</li>
+            </ul>
+        </div>
+
+        <div class="callout info">
+            <strong>下一步</strong>
+            <ul style="margin-top:0.5rem; padding-left:1.4rem;">
+                <li>为每个命令建立可执行的端到端样例(可参考 <code>specs/</code> 目录下的 spec/checklist/tasks 三件套)</li>
+                <li>完善 <code>/unified-diag</code> 与 <code>/guided-diag</code> 知识库,提升 Layer 1 路由命中质量</li>
+                <li>接入偶现问题门控所需的运行时证据采集(日志/打点/复现路径)</li>
+                <li>建立 <code>/learn</code> 沉淀库的检索接口,反哺后续 Case-lookup 阶段</li>
+            </ul>
+        </div>
+    </section>
+
+    <footer>
+        Generated by Agent Harness · 基于 <code>AGENTS.md</code> · 2026-07-21
+    </footer>
+</div>
+
+<script>
+    // Workflow tracker
+    const stepNames = [
+        'Problem-define', 'Case-lookup', 'Plan', 'Debug', 'Locate',
+        'Fixed', 'Verified', 'Review', 'Commit', 'Learn'
+    ];
+    let state = new Array(10).fill('pending'); // pending | in-progress | done
+    const tracker = document.getElementById('tracker');
+    const progressBar = document.getElementById('progressBar');
+    const progressText = document.getElementById('progressText');
+
+    function render() {
+        tracker.innerHTML = '';
+        stepNames.forEach((name, i) => {
+            const pill = document.createElement('div');
+            pill.className = 'tracker-pill';
+            if (state[i] === 'done') pill.classList.add('done');
+            if (state[i] === 'in-progress') pill.classList.add('in-progress');
+            pill.textContent = `${i + 1}. ${name}`;
+            pill.title = '点击循环: 待办 → 进行中 → 完成';
+            pill.onclick = () => cycle(i);
+            tracker.appendChild(pill);
+        });
+        const doneCount = state.filter(s => s === 'done').length;
+        const pct = (doneCount / 10) * 100;
+        progressBar.style.width = pct + '%';
+        progressText.textContent = `已完成 ${doneCount} / 10 步`;
+    }
+
+    function cycle(i) {
+        if (state[i] === 'pending') state[i] = 'in-progress';
+        else if (state[i] === 'in-progress') state[i] = 'done';
+        else state[i] = 'pending';
+        render();
+    }
+
+    function resetTracker() {
+        state = new Array(10).fill('pending');
+        render();
+    }
+
+    render();
+</script>
+</body>
+</html>
