@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>小米锁屏生态 Agent Harness 汇报文档</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --panel-soft: #f8fbff;
+      --text: #152033;
+      --muted: #5f6b7a;
+      --line: #dbe4f0;
+      --primary: #2f6bff;
+      --primary-soft: rgba(47, 107, 255, 0.08);
+      --success: #19a26b;
+      --warning: #f59f00;
+      --shadow: 0 16px 40px rgba(21, 32, 51, 0.08);
+      --radius: 20px;
+      --max: 1240px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(47, 107, 255, 0.14), transparent 30%),
+        linear-gradient(180deg, #eef4ff 0%, var(--bg) 28%, #f7f9fc 100%);
+      color: var(--text);
+    }
+
+    .page {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 40px 24px 72px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: 32px;
+      padding: 40px;
+      background:
+        linear-gradient(135deg, rgba(47, 107, 255, 0.97), rgba(19, 87, 238, 0.92)),
+        #2f6bff;
+      color: #fff;
+      box-shadow: 0 22px 48px rgba(47, 107, 255, 0.28);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -90px -90px auto;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+    }
+
+    h1 {
+      margin: 18px 0 14px;
+      font-size: clamp(32px, 4vw, 52px);
+      line-height: 1.12;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 860px;
+      color: rgba(255, 255, 255, 0.9);
+      font-size: 17px;
+      line-height: 1.7;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 28px;
+    }
+
+    .hero-stat {
+      padding: 18px 20px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(6px);
+    }
+
+    .hero-stat strong {
+      display: block;
+      font-size: 26px;
+      margin-bottom: 8px;
+    }
+
+    .section {
+      margin-top: 28px;
+      padding: 30px;
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .section-title {
+      margin: 0 0 8px;
+      font-size: 26px;
+    }
+
+    .section-desc {
+      margin: 0 0 22px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .grid {
+      display: grid;
+      gap: 18px;
+    }
+
+    .grid-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .grid-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .card {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: linear-gradient(180deg, #fff, var(--panel-soft));
+    }
+
+    .card h3,
+    .card h4 {
+      margin: 0 0 10px;
+      font-size: 20px;
+    }
+
+    .card p,
+    .card li,
+    .timeline-item p,
+    .note li {
+      color: var(--muted);
+      line-height: 1.72;
+    }
+
+    .card ul,
+    .note ul {
+      margin: 12px 0 0;
+      padding-left: 18px;
+    }
+
+    .highlight {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .layers {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .layer-card {
+      position: relative;
+      padding: 24px;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+
+    .layer-card::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      right: -24px;
+      width: 30px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--primary), rgba(47, 107, 255, 0.15));
+    }
+
+    .layer-card:last-child::after {
+      display: none;
+    }
+
+    .layer-id {
+      margin-bottom: 12px;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+    }
+
+    th,
+    td {
+      padding: 16px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      line-height: 1.65;
+    }
+
+    th {
+      background: #eef4ff;
+      color: #23448f;
+      font-size: 14px;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .timeline-item {
+      padding: 18px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+      min-height: 220px;
+    }
+
+    .timeline-item strong {
+      display: inline-flex;
+      width: 34px;
+      height: 34px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: var(--primary-soft);
+      color: var(--primary);
+      margin-bottom: 12px;
+    }
+
+    .timeline-item h4 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .kpi {
+      padding: 22px;
+      border-radius: 18px;
+      background: #fff;
+      border: 1px solid var(--line);
+      text-align: center;
+    }
+
+    .kpi strong {
+      display: block;
+      font-size: 30px;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    .note {
+      padding: 22px;
+      border-radius: 18px;
+      border: 1px dashed rgba(245, 159, 0, 0.45);
+      background: rgba(245, 159, 0, 0.06);
+    }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .tag {
+      padding: 9px 12px;
+      border-radius: 999px;
+      background: #eef4ff;
+      color: #23448f;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .footer {
+      margin-top: 24px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 14px;
+    }
+
+    @media (max-width: 1024px) {
+      .hero-grid,
+      .grid-3,
+      .layers,
+      .timeline,
+      .kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        padding: 20px 14px 40px;
+      }
+
+      .hero,
+      .section {
+        padding: 22px;
+      }
+
+      .hero-grid,
+      .grid-2,
+      .grid-3,
+      .layers,
+      .timeline,
+      .kpis {
+        grid-template-columns: 1fr;
+      }
+
+      .layer-card::after {
+        display: none;
+      }
+
+      th,
+      td {
+        padding: 12px 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="eyebrow">AGENT HARNESS REPORT</div>
+      <h1>小米锁屏生态 Agent Harness 项目汇报</h1>
+      <p>
+        该项目不是业务源码仓库，而是一套面向 AI Agent 的诊断工作流框架。它将小米锁屏生态中跨仓库、跨角色、强依赖的排障过程，
+        固化为“可执行、可审计、可复用”的 10 步标准流程，目标是让 AI 辅助研发更稳、更准、更可控。
+      </p>
+      <div class="hero-grid">
+        <div class="hero-stat">
+          <strong>5</strong>
+          <span>纳入统一治理的核心模块仓库</span>
+        </div>
+        <div class="hero-stat">
+          <strong>10</strong>
+          <span>标准化诊断与修复阶段</span>
+        </div>
+        <div class="hero-stat">
+          <strong>3</strong>
+          <span>规范层 / 命令层 / 执行层架构</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">一页看懂项目定位</h2>
+      <p class="section-desc">
+        这套 Harness 的核心价值，不是替代工程师判断，而是把 AI 的行为限制在正确的流程和证据链之内，避免“跳步分析、无证据结论、越权提交”。
+      </p>
+      <div class="grid grid-3">
+        <article class="card">
+          <span class="highlight">项目本质</span>
+          <h3>AI 诊断流程框架</h3>
+          <p>通过根目录规范文档、命令文件和全局 Skills，将问题定义、诊断、修复、评审和沉淀串成统一链路。</p>
+        </article>
+        <article class="card">
+          <span class="highlight">解决问题</span>
+          <h3>降低跨仓排障复杂度</h3>
+          <p>针对锁屏生态跨模块、跨团队、跨日志与代码的诊断场景，减少人工排查中的经验依赖、路径分叉和重复劳动。</p>
+        </article>
+        <article class="card">
+          <span class="highlight">核心原则</span>
+          <h3>约束优先于自由</h3>
+          <p>Harness 的意义在于“给 AI 上缰绳”。必须有日志证据、必须用户门控、必须按 Review → Commit 的流程推进。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">三层架构总览</h2>
+      <p class="section-desc">
+        项目采用“规范层 + 命令层 + 执行层”的分层设计。上层负责边界和规则，中层负责路由和审计，下层负责实际 AI 能力执行。
+      </p>
+      <div class="layers">
+        <article class="layer-card">
+          <div class="layer-id">Layer 1</div>
+          <h3>规范层</h3>
+          <p>由 <code>CLAUDE.md</code>、<code>AGENTS.md</code>、<code>SPEC.md</code> 组成，定义项目边界、模块地图、工作流和协作规则。</p>
+        </article>
+        <article class="layer-card">
+          <div class="layer-id">Layer 2</div>
+          <h3>命令层</h3>
+          <p>位于 <code>.claude/commands/</code>，以 Markdown 命令文件承载每个阶段的触发时机、执行步骤、产出路径和流转门控。</p>
+        </article>
+        <article class="layer-card">
+          <div class="layer-id">Layer 3</div>
+          <h3>执行层</h3>
+          <p>复用全局 Skills，如 <code>/unified-diag</code>、<code>/guided-diag</code>、<code>/karpathy-guidelines</code>、<code>/review</code>、<code>/learn</code>。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">五大模块地图</h2>
+      <p class="section-desc">
+        Harness 面向的是小米锁屏生态的 5 个关键业务仓库。它本身不承载这些仓库的业务逻辑，而是为这些仓库提供统一的 AI 诊断与修复流程。
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>模块</th>
+            <th>定位</th>
+            <th>主要职责</th>
+            <th>依赖/边界</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>common_widgets</code></td>
+            <td>基础组件库</td>
+            <td>提供时钟组件 AAR SDK，支撑 AOD、锁屏、主题三类能力</td>
+            <td>底层依赖，禁止引入上层业务强耦合</td>
+          </tr>
+          <tr>
+            <td><code>MiuiAod</code></td>
+            <td>锁屏编辑与息屏显示</td>
+            <td>负责个性化编辑、一站式编辑、AOD 功能</td>
+            <td>强依赖 <code>common_widgets</code>，与 <code>MiuiSystemUI</code> 存在状态流转联动</td>
+          </tr>
+          <tr>
+            <td><code>MiuiSystemUI</code></td>
+            <td>系统级显示与交互</td>
+            <td>负责锁屏显示、通知面板、系统解锁流程</td>
+            <td>消费 <code>MiuiAod</code> 配置并完成实际锁屏环境渲染</td>
+          </tr>
+          <tr>
+            <td><code>MiWallpaper</code></td>
+            <td>系统壁纸引擎</td>
+            <td>负责壁纸管理、景深/模糊等特效渲染</td>
+            <td>独立渲染管线，通过 API 或跨进程通信与其他模块解耦</td>
+          </tr>
+          <tr>
+            <td><code>ThemeManager</code></td>
+            <td>主题与个性化数据</td>
+            <td>负责模板缩略图显示、个性化预置壁纸展示</td>
+            <td>高度依赖 <code>MiuiAod</code> 的编辑数据结构</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">10 步标准工作流</h2>
+      <p class="section-desc">
+        所有阶段都采用命令式触发。每一步必须先完成产出并经过用户确认，下一步再由用户显式触发，AI 不允许自行跨阶段推进。
+      </p>
+      <div class="timeline">
+        <article class="timeline-item">
+          <strong>1</strong>
+          <h4>Problem-define</h4>
+          <p>落盘附件，执行结构化问题定义，补齐关键信息，形成可追踪的问题文档。</p>
+        </article>
+        <article class="timeline-item">
+          <strong>2</strong>
+          <h4>Case-lookup</h4>
+          <p>基于统一知识路由检索相似案例，减少重复排障，提升诊断起点质量。</p>
+        </article>
+        <article class="timeline-item">
+          <strong>3</strong>
+          <h4>Plan</h4>
+          <p>进入 plan mode，生成排查计划表和任务执行表，明确路径、范围与先后顺序。</p>
+        </article>
+        <article class="timeline-item">
+          <strong>4-5</strong>
+          <h4>Debug / Locate</h4>
+          <p>按“假设 → 证据 → 验证”推进，最终定位到模块、文件和具体代码路径。</p>
+        </article>
+        <article class="timeline-item">
+          <strong>6-10</strong>
+          <h4>Fix to Learn</h4>
+          <p>最小化修复、效果验证、自动化评审、规范提交，并完成案例沉淀与知识回收。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">关键治理规则</h2>
+      <p class="section-desc">
+        Harness 将高风险环节前置为规则，目的不是增加流程成本，而是让 AI 的输出可解释、可复盘、可审计。
+      </p>
+      <div class="grid grid-2">
+        <article class="card">
+          <h3>证据驱动</h3>
+          <ul>
+            <li>所有分析都必须依赖真实日志、代码检索或历史证据。</li>
+            <li>禁止在没有 Log trace 的情况下直接给出根因结论。</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>用户门控</h3>
+          <ul>
+            <li>阶段之间不能自动跳转，必须由用户确认并输入下一条命令。</li>
+            <li>把关键决策点保留给人，避免 AI 幻觉式推进。</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>最小化修改</h3>
+          <ul>
+            <li>修复阶段遵循 Karpathy 原则，只做必要改动，不扩散、不顺手重构。</li>
+            <li>限定操作范围在 5 个授权模块之内。</li>
+          </ul>
+        </article>
+        <article class="card">
+          <h3>提交闭环</h3>
+          <ul>
+            <li>代码提交前必须先执行 <code>/review</code>，再执行 <code>/commit-helper</code>。</li>
+            <li>提交完成后应继续追问是否执行 <code>/learn</code> 做知识沉淀。</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">业务价值总结</h2>
+      <p class="section-desc">
+        从汇报视角看，项目的价值不在于“多写了多少代码”，而在于把知识、流程和质量门控沉淀成组织能力。
+      </p>
+      <div class="kpis">
+        <div class="kpi">
+          <strong>标准化</strong>
+          <span>把资深工程师经验抽象为统一诊断路径</span>
+        </div>
+        <div class="kpi">
+          <strong>可复用</strong>
+          <span>同类问题可以复用案例、命令和知识路由</span>
+        </div>
+        <div class="kpi">
+          <strong>可审计</strong>
+          <span>每步都有命令、产物和门控，便于追踪复盘</span>
+        </div>
+        <div class="kpi">
+          <strong>可控性</strong>
+          <span>通过规则约束 AI，降低误修、越权和漏检风险</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">配套文档与落地点</h2>
+      <p class="section-desc">
+        当前仓库已经具备较完整的 Harness 说明体系，适合继续向“统一入口文档 + 命令模板固化 + 产物归档”方向演进。
+      </p>
+      <div class="grid grid-2">
+        <article class="card">
+          <h3>关键文档</h3>
+          <div class="tag-row">
+            <span class="tag">CLAUDE.md</span>
+            <span class="tag">AGENTS.md</span>
+            <span class="tag">SPEC.md</span>
+            <span class="tag">.claude/commands</span>
+            <span class="tag">docs/technical-design.md</span>
+          </div>
+          <ul>
+            <li><code>CLAUDE.md</code> 负责 AI 协作规则与权限边界。</li>
+            <li><code>AGENTS.md</code> 负责模块地图与 10 步工作流索引。</li>
+            <li><code>SPEC.md</code> 负责项目目标、结构和成功标准。</li>
+          </ul>
+        </article>
+        <aside class="note">
+          <h3>现状观察</h3>
+          <ul>
+            <li>部分文档仍存在 <code>AGENT.md</code> 与 <code>AGENTS.md</code> 的旧新命名并存现象。</li>
+            <li>个别说明中出现 <code>.claude/command/</code> 与实际 <code>.claude/commands/</code> 不一致。</li>
+            <li>若后续用于正式对外汇报，建议补一次术语和路径命名统一。</li>
+          </ul>
+        </aside>
+      </div>
+    </section>
+
+    <p class="footer">
+      汇报口径建议：将本项目描述为“面向小米锁屏生态的 AI 诊断 Harness，核心目标是用标准流程和证据门控提升 AI 辅助研发的稳定性与组织复用效率”。
+    </p>
+  </main>
+</body>
+</html>
