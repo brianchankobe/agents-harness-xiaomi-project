@@ -56,6 +56,8 @@ agents-harness--xiaomi-project/
 
 ## 4. 快速开始
 
+> 使用说明见 [docs/USAGE.md](./docs/USAGE.md)。
+
 1. 在 Claude Code 中打开本仓库，会自动加载 `CLAUDE.md` 与 `AGENT.md`。
 2. 从 `/problem-define` 开始，按 10 步流程依次推进。
 3. 任意阶段产出物需要用户确认后才进入下一阶段。
