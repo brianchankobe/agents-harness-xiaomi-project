@@ -1,6 +1,6 @@
 ---
 name: load-image-capability
-description: 加载图片识别能力。当需要确认当前模型的图片识别策略时触发，如"加载图片能力"/"图片识别要求"/"我能识别图片吗"/"image capability"。自动检测模型并列出识别规则，失败则重试直到成功。
+description: "加载图片识别能力。当需要确认当前模型的图片识别策略时触发，如\"加载图片能力\"/\"图片识别要求\"/\"image capability\"。自动检测模型并列出识别规则，失败则重试直到成功。"
 ---
 
 # Load Image Capability

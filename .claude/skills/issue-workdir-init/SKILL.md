@@ -1,6 +1,6 @@
 ---
 name: issue-workdir-init
-description: 问题工作目录初始化 — 在 issue-mgmt/issues 下按输入中的 IssueKey（如 ISS-xxx/BUGOS2-xxx）或本地时间创建目录，并准备 attachments 子目录。问题排查开始前使用。
+description: "问题工作目录初始化 — 在 issue-mgmt/issues 下按输入中的 IssueKey（如 ISS-xxx/BUGOS2-xxx）或本地时间创建目录，并准备 attachments 子目录。问题排查开始前使用。"
 ---
 
 # /issue-workdir-init

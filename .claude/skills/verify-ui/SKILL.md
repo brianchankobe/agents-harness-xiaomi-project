@@ -1,6 +1,6 @@
 ---
 name: verify-ui
-description: 验证 Android 设备当前界面是否为目标界面，并检查是否符合代码实现预期。触发词：验证界面、截图验证、UI验证、检查界面、verify UI。
+description: "验证 Android 设备当前界面是否为目标界面，并检查是否符合代码实现预期。触发词：验证界面、截图验证、UI验证、检查界面、verify UI。"
 ---
 
 # 验证 UI 界面

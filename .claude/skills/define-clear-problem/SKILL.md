@@ -1,6 +1,6 @@
 ---
 name: define-clear-problem
-description: 问题定义阶段 — 调用 /guided-diag 执行 Layer 0 到 Layer 0.5，通过多轮交互补全问题信息并确认分析方向，输出问题结构化文档。当用户触发 /define-clear-problem 时使用。输入：JIRA号、IPD编号、自然语言描述、日志文本、截图路径。
+description: "问题定义阶段 — 调用 /guided-diag 执行 Layer 0 到 Layer 0.5，通过多轮交互补全问题信息并确认分析方向，输出问题结构化文档。触发词：define-clear-problem、定义清楚问题。输入：JIRA号、IPD编号、自然语言描述、日志文本、截图路径。"
 ---
 
 # /define-clear-problem
@@ -35,7 +35,7 @@ description: 问题定义阶段 — 调用 /guided-diag 执行 Layer 0 到 Layer
 
 ### Step 2: 调用 /guided-diag 执行 gap_check
 
-**注意**：若涉及图片识别，本阶段及后续所有阶段均需保持对“图片识别规则”的感知。
+**注意**：若涉及图片识别，本阶段及后续所有阶段均需保持对"图片识别规则"的感知。
 
 拿到输出：评估表格（PASS / BLOCKED）。
 
