@@ -56,7 +56,6 @@
 <rule>
 - **领域限定**：当前仅授权操作 `MiuiAod`, `MiuiSystemUI`, `MiWallpaper`, `ThemeManager`, `common_widgets` 五个模块。
 - **限制不做什么**：
-  - 禁止读取 `agents-harness--xiaomi-project` 目录
   - 禁止读取 `temps` 目录
 - **证据导向**：任何结论的得出，必须建立在日志证据 (Log trace)、代码检索 (Grep hit) 或版本历史 (Git blame) 之上。
 - **与用户交互原则**：
