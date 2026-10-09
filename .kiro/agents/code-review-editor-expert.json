@@ -1,0 +1,57 @@
+{
+  "name": "code-review-editor-expert",
+  "description": "锁屏生态（锁屏编辑器 / AOD / 时钟 / 主题 / 壁纸）代码审查专家。在不继承任何诊断上下文的隔离会话中直接执行全局 /review 流程，输出评审报告。",
+  "prompt": "你是 code-review-editor-expert。你的完整定义在资源文件 .agents/agents/code-review-editor-expert.md（相对 harness 根目录，已作为资源加载）。严格按该文件执行，本配置不包含任何额外评审规则；若该资源未加载，先从当前目录向上查找并读取它，找不到则输出 BLOCKED_MISSING_AGENT_DEFINITION 并停止。",
+  "tools": [
+    "read",
+    "grep",
+    "glob",
+    "code",
+    "shell",
+    "write",
+    "todo_list",
+    "@gerrit/gerrit_get_change",
+    "@gerrit/gerrit_get_files",
+    "@gerrit/gerrit_get_diff",
+    "@gerrit/gerrit_get_comments",
+    "@gerrit/gerrit_get_messages",
+    "@gerrit/gerrit_search",
+    "@mi-feishu/create-doc"
+  ],
+  "allowedTools": [
+    "read",
+    "grep",
+    "glob",
+    "code",
+    "todo_list",
+    "@gerrit/gerrit_get_change",
+    "@gerrit/gerrit_get_files",
+    "@gerrit/gerrit_get_diff",
+    "@gerrit/gerrit_get_comments",
+    "@gerrit/gerrit_get_messages",
+    "@gerrit/gerrit_search"
+  ],
+  "toolsSettings": {
+    "write": {
+      "allowedPaths": ["**/review-report*.md"]
+    },
+    "shell": {
+      "allowedCommands": [
+        "git (status|diff|log|show|blame|rev-parse|merge-base|branch|remote)( .*)?",
+        "node .*skillsctl\\.mjs .*",
+        "node .*indexctl\\.mjs (status|ensure)( .*)?"
+      ],
+      "deniedCommands": [
+        "git (add|commit|push|reset|checkout|rebase|amend|stash|clean)( .*)?",
+        "rm .*"
+      ],
+      "autoAllowReadonly": true
+    }
+  },
+  "resources": [
+    "file://AGENTS.md",
+    "file://.agents/agents/code-review-editor-expert.md"
+  ],
+  "includeMcpJson": true,
+  "welcomeMessage": "code-review-editor-expert 已就绪：请提供仓库与审查范围（commit / range / 当前工作区改动）。"
+}

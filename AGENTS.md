@@ -54,7 +54,7 @@
 7. **Verified (效果验证)**
    - 本地编译验证，或推送测试包确保修复有效且无副作用。
 8. **Review (代码评审)**
-   - **执行规范**：作为独立评审指令，直接调用全局 `/review` 技能，自动化输出改动评审报告。
+   - **执行规范**：作为独立评审指令，转交子 Agent `code-review-editor-expert`（见 §4）调用全局 `/review` 技能，自动化输出改动评审报告。
 9. **Commit (Gerrit提交)**
    - **执行规范**：作为独立提交指令，直接调用全局 `/commit-helper` 技能，完成 Bugfix Checklist 并生成标准化 Commit Message 进行推送。
 10. **Learn (案例沉淀)**
@@ -78,7 +78,7 @@
 - **阶段 6-7：`/fixed` & `/verified`**
   - **依赖技能**：`/karpathy-guidelines`（最小化修复与本地/整包验证）。
 - **阶段 8：`/review`**
-  - **核心逻辑**：直接调用全局 `/review` 技能。
+  - **核心逻辑**：转交子 Agent `code-review-editor-expert`（见 §4）调用全局 `/review` 技能。
   - **说明**：作为独立评审命令，对当前工作区的改动执行自动化质量核查。
 - **阶段 9：`/commit`**
   - **核心逻辑**：直接调用全局 `/commit-helper` 技能。
@@ -88,3 +88,14 @@
   - **说明**：作为独立沉淀命令，执行全局案例沉淀并完成本地结构化归档。
 
 **流转规则**：必须确保前置依赖的输出已完成并获得用户批准后，由用户主动触发进入下一阶段。任意两个相邻阶段之间的流转，都必须经过用户主动确认后，再由用户主动触发下一阶段的启动。
+
+## 4. 子 Agent 注册表（跨终端）
+
+子 Agent 的唯一定义源放在 `.agents/agents/`（相对本文件所在的 harness 根目录），各终端通过适配入口加载，不在适配文件里另写规则：
+
+| Agent | 定义源 | Claude Code | Trae | Kiro | Codex / 其他读取 AGENTS.md 的终端 |
+|---|---|---|---|---|---|
+| `code-review-editor-expert` | `.agents/agents/code-review-editor-expert.md` | `.claude/agents/`（软链接） | `.trae/agents/`（软链接） | `.kiro/agents/code-review-editor-expert.json` | 以“不继承当前对话历史”的方式启动子 Agent，把定义源全文作为其系统指令 |
+
+- 阶段 8 `/review` 优先交给 `code-review-editor-expert` 执行。
+- 路径一律相对 harness 根目录；仓库、skill 目录不在默认位置时，通过环境变量 `HARNESS_ROOT`、`HARNESS_REPOS_DIR`、`REVIEW_SKILL_DIR` 覆盖。
