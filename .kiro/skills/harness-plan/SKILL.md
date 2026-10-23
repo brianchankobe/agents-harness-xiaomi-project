@@ -1,9 +1,9 @@
 ---
-name: plan
-description: "锁屏生态 AI 诊断 Harness 第 3 步 — 排查规划。基于问题定义与案例经验进行路径规划，输出 problem-plan.md 与 problem-task.md。触发词：plan、排查规划、分析规划。"
+name: harness-plan
+description: "锁屏生态 AI 诊断 Harness 第 3 步 — 排查规划。基于问题定义与案例经验进行路径规划，输出 problem-plan.md 与 problem-task.md。触发词：harness-plan、排查规划、分析规划。"
 ---
 
-# /plan
+# /harness-plan（Harness 阶段）
 
 锁屏生态 AI 诊断 Harness 的第 3 步命令。
 
