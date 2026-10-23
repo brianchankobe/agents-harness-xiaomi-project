@@ -89,6 +89,18 @@
 
 **流转规则**：必须确保前置依赖的输出已完成并获得用户批准后，由用户主动触发进入下一阶段。任意两个相邻阶段之间的流转，都必须经过用户主动确认后，再由用户主动触发下一阶段的启动。
 
+### 3.1 终端适配与 DSH 命令命名映射
+
+各终端的命令/技能定义源统一放在 `.agents/` 下，其他终端目录均为适配入口：
+
+| 形态 | 定义源 | Claude Code | Trae | Kiro | DSH / Codex 等读取 AGENTS.md 的终端 |
+|---|---|---|---|---|---|
+| 阶段命令 | `.agents/skills/<name>.md` | `.claude/commands/` | `.trae/commands/` | `.kiro/skills/` | 直接读取 `.agents/skills/`（DSH 自动发现 `<项目根>/.agents/skills`） |
+| 技能 | `.agents/skills/<name>/SKILL.md` | `.claude/skills/` | `.trae/skills/` | `.kiro/skills/` | 同上 |
+
+- DSH 中「命令」即**可调用的 skill**：用户消息以 `/<name>` 开头即触发加载。阶段命令采用默认调用策略（用户与模型均可触发）；"严禁 AI 自动跨阶段执行"仍由各命令的门控条款约束。
+- **命名映射**：DSH 内置 `/plan` 命令（plan-mode）会占用命令名，故第 3 步在 DSH 中为 **`/harness-plan`**；其余阶段命令与 §3 同名。
+
 ## 4. 子 Agent 注册表（跨终端）
 
 子 Agent 的唯一定义源放在 `.agents/agents/`（相对本文件所在的 harness 根目录），各终端通过适配入口加载，不在适配文件里另写规则：
