@@ -37,7 +37,7 @@ def tok(tag, msg):
     m = re.match(r"createHierarchyLayer: (.*)", msg)
     if m:
         v = m.group(1)
-        if v in ("init close", "depth not enabled"):
+        if v == "init close" or v.startswith("depth not enabled"):
             return "CHLX", v  # 已知文案差异，不参与 P1，单独核对次数
         return "CHL", v
     if msg.startswith("doCallBack "):

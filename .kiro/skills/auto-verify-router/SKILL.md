@@ -67,6 +67,10 @@ python $A\dv.py compare B-1 C-1             # 逐场景结论 + ab/<设备>/B-1_
 python $A\report.py report.html <设备>:B-1:C-1 [...] --meta meta.json   # 自包含 HTML（截图内嵌）
 ```
 
+要走用户真实入口（锁屏长按 → 自定义锁屏 → 十字楼）时设 `$env:DV_ENTRY="lock"`，或直接跑场景 V8；路径见 `references/maps/editor-ui-paths.md`。
+
+长时间跑（一轮 20 个以上场景、过夜）改用 `scripts/ab_replay/run_round.ps1 -Round <轮次> -Apk <backup 里的 apk> -List <场景列表>`：测试期间保持电脑唤醒，每个场景单独限时。每轮结束先 `dv.py pull` 再装下一个包。
+
 流程、判定、分诊和报告写法见 `references/methods/ab-diff-replay.md`。报告 meta 参考 `assets/gen_meta_example.py`（面向非开发读者的白话写法），选择器文件参考 `assets/selectors-*.example.json`。
 
 ## 5. 交互规则

@@ -24,6 +24,11 @@ PROGRESS_CANCEL = tuple(SEL.get("progress_cancel", (610, 2460)))
 RECENTS_CLEAN_DESC = SEL.get("recents_clean_desc", "清理任务")
 # 国内版选择器入口是「从相册选择」(tv_group_title)；klee 国际版是「本地相册」(mCardTitle)，且只能选图片
 ALBUM_ENTRY = SEL.get("album_entry", dict(rid="tv_group_title", text="从相册选择"))
+# 进入十字楼的方式：cmd（默认，am start 直接拉起）/ lock（锁屏长按 → 自定义锁屏，用户真实路径）
+ENTRY = os.environ.get("DV_ENTRY", "cmd")
+# 锁屏长按点（空白处，避开时钟和通知）与「自定义锁屏」按钮中心；pandora 1220×2656 标定
+LOCK_LONGPRESS = tuple(SEL.get("lock_longpress", (610, 1500)))
+LOCK_CUSTOM_BTN = tuple(SEL.get("lock_custom_btn", (612, 2484)))
 
 class Run:
     def __init__(self, rnd):
@@ -56,6 +61,8 @@ class Run:
         self.ls.quiet(idle, maxwait)
 
     def enter_cross(self):
+        if ENTRY == "lock":
+            return self.enter_cross_from_lock()
         for attempt in range(3):
             p = self.ls.pos()
             dv.start_editor()
@@ -67,6 +74,31 @@ class Run:
                 time.sleep(2)
         else:
             raise TimeoutError("编辑器拉不起来")
+        dv.wait_node(rid="kg_tv_custom", timeout=20)
+        time.sleep(2.0)
+        pid = self.ls.refresh_pid()
+        dv.mark("PID %s %s" % (self.sess, pid))
+
+    def enter_cross_from_lock(self):
+        """用户真实路径：锁屏长按 → 底部「自定义锁屏」→ 十字楼。
+        按钮长按约 0.6s 后出现、约 3s 后消失，要立刻按坐标点（等无障碍树太慢）；锁屏上 adb input 是生效的。"""
+        for attempt in range(3):
+            dv.sh("input keyevent KEYCODE_POWER")  # 熄屏上锁（prep 已解锁回桌面）
+            time.sleep(1.0)
+            dv.sh("input keyevent KEYCODE_WAKEUP")
+            time.sleep(1.5)
+            p = self.ls.pos()
+            dv.sh("input swipe %d %d %d %d 1500" % (LOCK_LONGPRESS + LOCK_LONGPRESS))
+            time.sleep(0.3)
+            dv.tap(*LOCK_CUSTOM_BTN)
+            dv.mark("TIMEDTAP %s lock-custom attempt=%d" % (self.sess, attempt))
+            try:
+                self.ls.wait(r"Keyguard-Editor-EditorActivity.*saveCallingSource", p, 8)
+                break
+            except TimeoutError:
+                dv.log("  锁屏长按没进十字楼，重试", attempt)
+        else:
+            raise TimeoutError("锁屏长按进不了十字楼")
         dv.wait_node(rid="kg_tv_custom", timeout=20)
         time.sleep(2.0)
         pid = self.ls.refresh_pid()
@@ -452,7 +484,7 @@ def s_Q(r):
     r.exit_edit()
 
 
-COLD_AI = {"C", "C2"}
+COLD_AI = {"C", "C2"} | {x for x in os.environ.get("DV_COLD_AI", "").split(",") if x}  # 可用环境变量追加，例如 D
 def s_T(r):
     # Byron：预置「弥光」视频壁纸（系统路径、videoType=0），走原 :874 预置拦截分支
     r.enter_edit()
@@ -555,9 +587,150 @@ def s_S3(r):
     r.exit_edit()
 
 
+# ---------- 点景深按钮的开关方向（整链 A/B，对照包为 origin/master-x；评审 MJ-1、MN-2） ----------
+# 切片 A 起，点景深的开或关按 hierarchyStatus 计算，原来按按钮选中态翻转。
+# 两者只在 onlySet=true 写入（不刷新按钮）之后可能不一致，下面的会话都在这类写入之后立刻点景深。
+def tap_depth(r, name):
+    """点景深；弹出提示框时记录文字并点确认，两个包处理一致。"""
+    p = r.tap_hierarchy()
+    time.sleep(1.2)
+    ns = dv.layout()
+    b = dv.find(ns, rid="button1")
+    if b:
+        t = dv.find(ns, rid="alertTitle") or dv.find(ns, rid="message")
+        dv.mark("STEP %s dialog %s / %s" % (r.sess, t[0].get("text") if t else "", b[0].get("text")))
+        dv.tap_node(b[0])
+        time.sleep(1.0)
+    r.quiet(2.0, 12)
+    r.step(name)
+    return p
+
+
+def s_V1(r):
+    # 准备（prep_chain.py v1-prep）：当前模板加「模糊效果」、景深关并应用，主体缓存改名 → 进入时重新抠图，
+    # 抠图结果按带效果进入写 USER_CLOSE onlySet=true（CASE-246），按钮不刷新，然后点景深两次
+    r.enter_cross()
+    r.step("cross")
+    p = r.ls.pos()
+    r.custom()
+    try:
+        r.ls.wait(r"hierarchy hierarchy", p, 25)
+    except TimeoutError:
+        dv.log("  25s 内没有进入时抠图结果")
+    r.quiet(2.0, 12)
+    r.step("edit-shader-segmented")
+    tap_depth(r, "tap-1")
+    tap_depth(r, "tap-2")
+    r.exit_edit()
+
+
+def s_V2(r):
+    # 人物动态照片切静态（写 USER_OPEN，前面有 VIDEO_* 残留）后立刻点景深两次
+    r.enter_edit()
+    p = r.pick_album("AS5a")
+    r.ls.wait(r"produceCallback: .*mode=12", p, 20)
+    r.quiet()
+    r.step("sel-AS5a")
+    dv.tap_node(dv.wait_node(desc="动态"))
+    r.quiet()
+    r.step("to-static")
+    tap_depth(r, "tap-1")
+    tap_depth(r, "tap-2")
+    r.exit_edit()
+
+
+def s_V3(r):
+    # 十字楼推荐模板进入（没有抠图结果，写 DISABLE onlySet=true）后点景深
+    r.enter_cross()
+    r.step("cross")
+    for _ in range(8):
+        t = dv.find(dv.layout(), rid="kg_tv_title")
+        if t and t[0].get("text") == "人文影像":
+            break
+        dv.sh("input swipe 610 2000 610 700 300")
+        time.sleep(2.5)
+    else:
+        raise TimeoutError("没找到「人文影像」楼层")
+    r.custom()
+    r.step("edit-recommend")
+    tap_depth(r, "tap-1")
+    r.exit_edit()
+
+
+def s_V4(r):
+    # 视频生成景深成功后：切菱形时钟再切回（MN-2：视频下切时钟），再点景深两次（视频已有景深资源时切换）
+    r.enter_edit()
+    p = r.pick_album("AS3")
+    wait_ff(r, p, 2)
+    r.quiet(1.0, 4)
+    p = r.tap_hierarchy()
+    r.ls.wait(r"DepthVideoDiag onDepthVideoProduced", p, 40)
+    r.quiet()
+    r.step("produced")
+    r.clock_panel("时钟")
+    dv.tap_node(dv.wait_node(desc="菱形时间")); r.quiet()
+    r.step("clock-rhombus")
+    dv.tap_node(dv.wait_node(desc="经典锁屏MAX")); r.quiet()
+    r.step("clock-back")
+    r.close_panel()
+    tap_depth(r, "tap-1")
+    tap_depth(r, "tap-2")
+    r.exit_edit()
+
+
+def s_V5(r):
+    # 无主体横拍动态照片切静态（DISABLE）后点景深
+    r.enter_edit()
+    p = r.pick_album("AS5b")
+    wait_ff(r, p, 2)
+    r.quiet(1.0, 4)
+    dv.tap_node(dv.wait_node(desc="动态"))
+    r.quiet()
+    r.step("to-static")
+    tap_depth(r, "tap-1")
+    r.exit_edit()
+
+
+def s_V6(r):
+    # 无蒙版预置图（抠图不可用）后点景深
+    r.enter_edit()
+    r.pick_preset("柔光", 2)
+    time.sleep(2)
+    r.quiet()
+    r.step("sel-AS8")
+    tap_depth(r, "tap-1")
+    r.exit_edit()
+
+
+def s_V7(r):
+    # 进入当前模板后不等稳定立刻点景深（进入恢复写的是 onlySet=true），再点一次
+    r.enter_cross()
+    r.step("cross")
+    p = r.ls.pos()
+    dv.tap_node(dv.wait_node(rid="kg_tv_custom"))
+    r.ls.wait(r"loadTemplateData: source=", p, 15)
+    dv.wait_node(rid="kg_function_button_hierarchy", timeout=15)
+    tap_depth(r, "tap-1-early")
+    tap_depth(r, "tap-2")
+    r.exit_edit()
+
+
+def s_V8(r):
+    # 用户真实路径：锁屏长按 → 自定义锁屏 → 十字楼 → 当前模板（模板带效果、保留已保存的抠图）→ 点景深两次。
+    # 进入恢复写 onlySet=true（Load.Static），点击方向的检查和场景22 相同，但不需要改模板缓存
+    r.enter_cross_from_lock()
+    r.step("cross")
+    r.custom()
+    r.step("edit")
+    tap_depth(r, "tap-1")
+    tap_depth(r, "tap-2")
+    r.exit_edit()
+
+
 SESSIONS = {k[2:]: v for k, v in globals().items() if k.startswith("s_")}
 MUST = list("ABCDEFGHIJKL")
 EXT = list("MNQ")
+TOGGLE = ["V2", "V3", "V4", "V5", "V6", "V7", "V8"]  # V1 要改当前模板缓存，单独跑
 
 # 命中断言：B、C 两轮都要满足（正则子序列，见 verify-plan 第 4 节；按 12-14 标定结果修正）
 ASSERTS = {
@@ -588,11 +761,19 @@ ASSERTS = {
     "S2": [[r"^SEL type=image .*mattingMode=2", r"^W 1 "], [r"^SEL type=image .*mattingMode=1", r"^CB doGlass=true", r"^HIER true", r"^W 1 "]],
     "S3": [[r"^SEL type=video videoType=2"], [r"^W 1 ", r"^REC clearAllRecord"]],
     "Q": [],
+    "V1": [[r"^CB .*fromInit=true", r"^HIER ", r"^W 2 onlySet=true"]],
+    "V2": [[r"^SEL type=video videoType=2"], [r"^W 1 ", r"^REC clearAllRecord"]],
+    "V3": [[r"^LOAD cross_recommend", r"^W 0 onlySet=true"]],
+    "V4": [[r"^PRODUCED", r"^W 5 "], [r"^CLOCK .*rhombus"]],
+    "V5": [[r"^SEL type=video videoType=2"], [r"^W 0 "]],
+    "V6": [[r"^SEL type=image .*mattingMode="]],
+    "V7": [[r"^LOAD cross_match"]],
+    "V8": [[r"^LOAD cross_match", r"^W \d onlySet=true"]],
 }
 # C 轮专有断言：写入前的 dispatch（只在 C 检查）
 C_ASSERTS = {
     "A": [r"^D Static\(isDepth=true\)", r"^D Result\(", r"^D GlassResult\(", r"^D MaskResult\("],
-    "B": [r"^D NotImageOrLivePhoto", r"^D Video\(", r"^D SourceChecked\(passed=true", r"^D Produced"],
+    "B": [r"^D NotImageOrLivePhoto", r"^D Video\(", r"^D Produced"],  # SourceChecked(passed=true) 不写状态时评审后不再打日志
     "C": [r"^D Interrupted"],
     "D": [r"^D Interrupted"],
     "E": [r"^D Video\(", r"^D Interrupted", r"^D AiUnsupported", r"^D VideoToImage\(hasSubject=true"],
@@ -608,6 +789,11 @@ C_ASSERTS = {
     "O1": [r"^D Result\(.*blockedBySettings=false"],
     "S2": [r"^D MaskResult\(", r"^D Result\(", r"^D GlassResult\("],
     "S3": [r"^D Video\(depthAllowed=false", r"^D VideoToImage\("],
+    "V1": [r"^D Result\(.*initWithShader=true", r"^D UserToggle"],
+    "V2": [r"^D VideoToImage\(hasSubject=true"],  # 切静态后避让结果为遮挡过多，按钮置灰，点击不走 UserToggle
+    "V4": [r"^D Produced", r"^D UserToggle"],
+    "V7": [r"^D UserToggle"],
+    "V8": [r"^D Static\(", r"^D UserToggle"],
 }
 
 
@@ -641,7 +827,7 @@ def run_session(r, name):
 
 def cmd_run(argv):
     rnd, which = argv[0], argv[1]
-    names = MUST if which == "must" else EXT if which == "ext" else which.split(",")
+    names = MUST if which == "must" else EXT if which == "ext" else TOGGLE if which == "toggle" else which.split(",")
     r = Run(rnd)
     if not os.path.exists(os.path.join(r.dir, "capturing")):
         dv.cap_start(rnd)

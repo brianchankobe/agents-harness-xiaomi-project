@@ -7,6 +7,15 @@
  └─ am start -f 0x10008000 -n com.miui.aod/com.miui.keyguard.editor.EditorActivity
       --es launched_from_package systemui --es is_adb adb
     → 十字楼（kg_tv_title「我的搭配」，上下滑换楼层，左右滑换模板）
+
+锁屏（用户真实路径；DV_ENTRY=lock 或 Run.enter_cross_from_lock()）
+ └─ 熄屏 → 亮屏 → 空白处长按 1.5s（input swipe x y x y 1500，pandora 610,1500）
+    → 底部出现「自定义锁屏」按钮（约 0.6s 出现、约 3s 后消失）→ 立刻按坐标点（pandora 612,2484）
+    → 十字楼（同上）
+```
+
+```text
+十字楼
        └─ kg_tv_custom「自定义」 → 编辑页（等日志 loadTemplateData: source=）
            ├─ kg_function_button_wallpaper「壁纸」→ ThemeManager 选择器
            │    国内版 AodThemeAndWallpaperPickerSettingActivity：

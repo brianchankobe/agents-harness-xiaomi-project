@@ -29,8 +29,18 @@
 | S1 | 场景19 国际版进入时抠图 | klee 进入当前模板（外部设置的静态图） | :225（fromInit） | `LOAD cross_match → CB fromInit=true` | klee | — |
 | S2 | 场景20 国际版换图 | klee SoftLight01 → AS1 ×2 → AS2 | :1425、:225、:255、:238 | `SEL mattingMode=2 → W 1`；`SEL mattingMode=1 → CB doGlass=true → HIER true → W 1` | klee | AS1、AS2 |
 | S3 | 场景21 国际版动态照片 | klee AS5a → 切静态 → 切动态 | :874（无视频景深能力）、:986 | `SEL videoType=2`；`W 1 → REC clearAllRecord` | klee | AS5a |
+| V1 | 场景22 带模糊效果进入后点景深 | 准备：当前模板加「模糊效果」应用、主体缓存改名；进入 → 等抠图 → 点景深 ×2 | 切片 A 点击方向（MJ-1）；:225 带 shader 分支 | `CB fromInit=true → HIER → W 2 onlySet=true` | pandora | 需准备（`scripts/ab_replay/prep_chain.py v1-prep / v1-restore`） |
+| V2 | 场景23 动态照片切静态后点景深 | AS5a → 切静态 → 点景深 ×2 | MJ-1；:986 | `W 1 → REC clearAllRecord` | 国内版 | AS5a |
+| V3 | 场景24 推荐模板进入后点景深 | 「人文影像」推荐模板进入 → 点景深 | MJ-1；:335 | `LOAD cross_recommend → W 0 onlySet=true` | pandora | — |
+| V4 | 场景25 视频景深生成后切时钟再点景深 | AS3 生成成功 → 菱形时间 → 切回 → 点景深 ×2 | MJ-1、MN-2 | `PRODUCED → W 5`；`CLOCK rhombus` | 有 enable_video_depth | AS3 |
+| V5 | 场景26 无主体动态照片切静态后点景深 | AS5b → 切静态 → 点景深 | MJ-1；:959 | `W 0` | 国内版 | AS5b |
+| V6 | 场景27 无蒙版预置图后点景深 | 柔光第 2 个 → 点景深 | MJ-1；:1529 | `SEL type=image` | 有柔光分组 | 预置 |
+| V7 | 场景28 进入后立刻点景深 | 当前模板进入，不等稳定点景深 ×2 | MJ-1；进入恢复 onlySet=true | `LOAD cross_match` | 全部 | — |
+| V8 | 场景29 锁屏长按进入后点景深 | 锁屏长按 → 自定义锁屏 → 十字楼 → 当前模板（保留已保存的抠图）→ 点景深 ×2 | MJ-1（用户真实路径，替代 V1）；进入恢复 `Load.Static` onlySet=true | `LOAD cross_match → W n onlySet=true`；C 侧 `D Static → D UserToggle` | 国内版 | 当前模板本身（不改缓存） |
 
-必跑集：A~L；扩展：M、N、O0、O1、Q；按设备：T（Byron）、S1~S3 + K（klee）。
+必跑集：A~L；扩展：M、N、O0、O1、Q；按设备：T（Byron）、S1~S3 + K（klee）；整链对照（改动前包用 origin/master-x）：`toggle`（V2~V8）；V1 要改当前模板缓存、不是正常用户路径，只在需要「进入时重新抠图」时单独跑。
+
+任意场景都可以改成从锁屏长按进入：`DV_ENTRY=lock`（默认 `cmd` 用 am start 直接拉起）。两种入口不要在一组对比里混用。
 
 手机上走不到、只靠单测：原 :345（切菱形没触发 DepthNotEnabled）、原 :1421（MASK + fromInit 组合不可达）。要开画报才能触发：原 :815、:984（可选，需用户同意开画报）。
 
@@ -46,7 +56,7 @@
 
 | 编号 | 内容 | 来源 / 生成 |
 |---|---|---|
-| AS1 | 有主体静态图 | 复制 `/system/media/wallpaper/wallpaper_group/03_SoftLight/SoftLight01.png`（klee 在 `/product/media/...`） |
+| AS1 | 「柔光」SoftLight01 的复制件（抽象玻璃形状，**没有人物**；相册选图走 AI，AI 把玻璃形状当前景，pandora 上判遮挡过多、按钮置灰，属正常） | 复制 `/system/media/wallpaper/wallpaper_group/03_SoftLight/SoftLight01.png`（klee 在 `/product/media/...`） |
 | AS2 | 无主体纯渐变图 | 本机 PIL 生成屏幕尺寸竖向渐变 PNG |
 | AS3 | 能生成视频景深的竖屏人物视频 | 相机拍的人物视频用 OpenCV 重新编码为真竖屏（无旋转元数据）；抽象画面、LivePhoto 里的短片在 pandora 上 AI 返回不支持（pts=6） |
 | AS4 | 横屏普通视频 | ThemeManager 选择器拒收（「暂不支持使用横版视频」），横屏场景改用 AS5b |

@@ -1,13 +1,27 @@
 {
-  "_说明": "pandora 12-14 标定示例。album 的 desc 来自相册按入库时间生成的 content-desc，推送素材后必须重新标定（python cal.py album 后 python cal.py dump 照片， 视频，）",
-  "album": {
-    "AS1": "照片，2026-12-14 20:48:02.251，",
-    "AS2": "照片，2026-12-14 20:48:02.000，",
-    "AS3": "视频，2026-12-14 21:22:56.000，\n0:05",
-    "AS5a": "照片，2026-12-14 20:48:02.303，",
-    "AS5b": "照片，2026-12-14 20:48:02.315，"
-  },
-  "album_entry": {"rid": "tv_group_title", "text": "从相册选择"},
-  "progress_cancel": [610, 2460],
-  "recents_clean_desc": "清理任务"
+    "_说明":  "pandora 12-14 标定示例。album 的 desc 来自相册按入库时间生成的 content-desc，推送素材后必须重新标定（python cal.py album 后 python cal.py dump 照片， 视频，）",
+    "album":  {
+                  "AS1":  "照片，2026-12-14 20:48:02.251，",
+                  "AS2":  "照片，2026-12-14 20:48:02.000，",
+                  "AS3":  "视频，2026-12-14 21:22:56.000，\n0:05",
+                  "AS5a":  "照片，2026-12-14 20:48:02.303，",
+                  "AS5b":  "照片，2026-12-14 20:48:02.315，"
+              },
+    "album_entry":  {
+                        "rid":  "tv_group_title",
+                        "text":  "从相册选择"
+                    },
+    "progress_cancel":  [
+                            610,
+                            2460
+                        ],
+    "recents_clean_desc":  "清理任务",
+    "lock_longpress":  [
+                           610,
+                           1500
+                       ],
+    "lock_custom_btn":  [
+                            612,
+                            2484
+                        ]
 }
