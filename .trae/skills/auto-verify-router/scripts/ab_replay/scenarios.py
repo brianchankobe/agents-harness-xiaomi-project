@@ -925,11 +925,11 @@ C_ASSERTS = {
     "K": [r"^D FilterUnsupportedSelected", r"^D FilterOriginSelected"],
     "L": [r"^D UserToggle", r"^D AvoidResult", r"^D TemplateSwitch"],
     "M": [r"^D MaskResult\(.*depthEnabled=false", r"^D Result\(.*depthEnabled=false", r"^D VideoToImage\(.*depthEnabled=false"],
-    "T": [r"^D NotImageOrLivePhoto", r"^D Video\(depthAllowed=false"],
+    "T": [r"^D NotImageOrLivePhoto", r"^D Video\(.*depthAllowed=false"],
     "O0": [r"^D Result\(.*blockedBySettings=true"],
     "O1": [r"^D Result\(.*blockedBySettings=false"],
     "S2": [r"^D MaskResult\(", r"^D Result\(", r"^D GlassResult\("],
-    "S3": [r"^D Video\(depthAllowed=false", r"^D VideoToImage\("],
+    "S3": [r"^D Video\(.*depthAllowed=false", r"^D VideoToImage\("],
     "V1": [r"^D Result\(.*initWithShader=true", r"^D UserToggle"],
     "V2": [r"^D VideoToImage\(hasSubject=true"],  # 切静态后避让结果为遮挡过多，按钮置灰，点击不走 UserToggle
     "V4": [r"^D Produced", r"^D UserToggle"],
