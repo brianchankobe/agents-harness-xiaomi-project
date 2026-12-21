@@ -44,7 +44,7 @@
 
 必跑集：A~L；扩展：M、N、O0、O1、Q；按设备：T（Byron）、S1~S3 + K（klee）；整链对照（改动前包用 origin/master-x）：`toggle`（V2~V8）；V1 要改当前模板缓存、不是正常用户路径，只在需要「进入时重新抠图」时单独跑；画报入口：GL1~GL4（只在改到景深可用性判断时跑，画报先打开）。
 
-画报入口单包看结果：`dv.py pull` 后 `dv.py extract <轮次>`，看每个会话里的 `STEP btn-…` 行（`depth=none` 表示没有景深按钮）；置灰与否看截图。2026-12-21 klee 国际版画报开着，4 个入口 12 处都没有景深按钮（国际版按全局开关，不建景深按钮）；国内版按模板记画报，预期只有画报模板受影响。
+画报入口单包看结果：`dv.py pull` 后 `dv.py extract <轮次>`，看每个会话里的 `STEP btn-…` 行（`depth=none` 表示没有景深按钮）；置灰与否看截图。2026-12-21 klee 国际版画报开着，4 个入口 12 处都没有景深按钮（国际版按全局开关，不建景深按钮）。同日 pandora 国内版：14 处里只有 2 个当前模板变成整排按钮不显示（「轮播时暂不支持编辑壁纸效果」），其余 12 处和画报关时一样（国内只给当前模板打画报标记）。
 
 任意场景都可以改成从锁屏长按进入：`DV_ENTRY=lock`（默认 `cmd` 用 am start 直接拉起）。两种入口不要在一组对比里混用。
 
@@ -57,7 +57,7 @@
 | C、C2 | `COLD_AI`：会话前 `pkill com.xiaomi.aiservice:videoSegment`。AI 进程热的时候不发进度回调、3s 内直接完成，进度框不会出现 |
 | D | 点景深后固定等 0.8s 再进最近任务；不要等进度回调（等到时往往已生成完） |
 | O0、O1 | 准备（一次，B/C 共用）：当前模板关景深并应用；`su` 把 `/data/user_de/0/com.miui.aod/files/templates/current/subject`、`subject_mask` 改名为 `*.dvbak`，否则进入时直接用缓存主体、不重新抠图。结束：改回文件名、开景深并应用、设置恢复为 1。先打包备份 `templates/` |
-| GL1~GL4 | 开画报、关画报都先征得用户同意。国际版（klee）：`am start -a com.miui.android.fashiongallery.setting.SETTING` 点轮播开关（klee 1099,789），`settings get secure lock_screen_magazine_status` 变 1；结束点同一开关关掉。国内版按模板记画报（loopType），打开会把当前模板换成画报模板：先 `su` 打包备份 `/data/user_de/0/com.miui.aod/files/templates/`，恢复方式和用户确认 |
+| GL1~GL4 | 开画报、关画报都先征得用户同意。国际版（klee）：`am start -a com.miui.android.fashiongallery.setting.SETTING` 点轮播开关（klee 1099,789），`settings get secure lock_screen_magazine_status` 变 1；结束点同一开关关掉。国内版（pandora）：设置 → 壁纸 → 轮播壁纸 →「设置为轮播壁纸」。它会改写 `templates/current`（壁纸换成画报图、删掉 subject、subject_mask），原来的当前模板不在历史里；「停用轮播壁纸」只会换回系统默认壁纸。所以开之前先 `su` 打包备份 `/data/user_de/0/com.miui.aod/files/templates/` 和 `settings get secure constant_template_editor_info`。恢复顺序：停用轮播 → 还原 `templates/` 并 `restorecon -R` → `settings put` 写回模板信息 → 十字楼对当前模板点「应用」 → 核对 `loopType=-1` 和锁屏截图 |
 
 ## 素材
 

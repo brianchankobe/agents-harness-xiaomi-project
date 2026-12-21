@@ -104,7 +104,8 @@ class Run:
         pid = self.ls.refresh_pid()
         dv.mark("PID %s %s" % (self.sess, pid))
 
-    def custom(self):
+    def custom(self, ready="kg_function_button_wallpaper"):
+        # ready：进编辑页后等哪个控件；国内画报模板底部没有按钮（「轮播时暂不支持编辑壁纸效果」），改等 kg_btn_editor_cancel
         for _ in range(3):
             p = self.ls.pos()
             dv.tap_node(dv.wait_node(rid="kg_tv_custom"))
@@ -116,7 +117,7 @@ class Run:
         else:
             raise TimeoutError("点「自定义」没反应")
         self.ls.wait(r"loadTemplateData: source=", p, 15)
-        dv.wait_node(rid="kg_function_button_wallpaper", timeout=15)
+        dv.wait_node(rid=ready, timeout=15)
         self.quiet(2.0, 12)
 
     def enter_edit(self):
@@ -787,7 +788,7 @@ def s_GL1(r):
         if i and not _next_card():
             dv.log("  没有更多历史模板")
             break
-        r.custom()
+        r.custom("kg_btn_editor_cancel")
         bar(r, "mine%d" % i)  # mine0 = 当前模板
         r.exit_edit(step=False)
 
@@ -808,7 +809,7 @@ def s_GL2(r):
         seen.append(title)
         if GL_FLOORS and title not in GL_FLOORS:
             continue
-        r.custom()
+        r.custom("kg_btn_editor_cancel")
         bar(r, "floor%d" % len(seen), title)
         r.exit_edit(step=False)
 
