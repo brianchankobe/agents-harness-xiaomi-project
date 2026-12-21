@@ -3,7 +3,7 @@
 | 现象 | 原因 | 处理 |
 |---|---|---|
 | `am start` 拉起编辑器后立刻关闭，日志 `untrusted real caller=com.android.shell` | master-x `e8272a540`（VULN-2026-0203）起校验调用方 | 加 `--es is_adb adb` |
-| 第二个场景起编辑器拉不起来 | 上一个场景残留在编辑器任务栈里的相册页挡住入口 | `-f 0x10008000`（NEW_TASK + CLEAR_TASK）；不要用 `--activity-clear-task` |
+| 第二个场景起编辑器拉不起来 | 上一个场景残留在编辑器任务栈里的相册页挡住入口 | `-f 0x10008000`（NEW_TASK + CLEAR_TASK）；不要用 `--activity-clear-task`。拉起系统个性化同理，否则会回到上次停留的壁纸页 |
 | `su -c` 报 `Unknown id` | 设备是 AOSP su，语法 `su <uid> <命令>` | `dv.su()` 把命令写成脚本，`su 0 sh` 执行 |
 | 清抠图缓存无效 | 编辑器用设备保护存储 | 路径是 `/data/user_de/0/com.miui.aod/files/segment` |
 | 点击无效、点时间区域进了预览 | TalkBack 开着 | 关 TalkBack |
@@ -24,3 +24,8 @@
 | 一轮跑到一半卡住几小时，之后整轮日志都没了 | 电脑屏幕熄灭后进入现代待机（系统事件 Kernel-Power 506/507），脚本被冻结；设备 logcat 继续写，`-r 16384 -n 30` 轮转把这轮早期日志挤掉 | 用整链工作目录里的 `run_round.ps1`：开头 `SetThreadExecutionState(0x80000003)` 保持电脑和屏幕唤醒；每个场景单独起进程、超时（默认 420s）就杀进程树继续；卡住的轮次作废重跑 |
 | 锁屏长按后截图看不到「自定义锁屏」按钮，误以为锁屏拦截了 adb 输入 | 按钮约 0.6s 出现、约 3s 后消失，截早或截晚都看不到；开着「指针位置」时顶部栏显示的是最后一次触摸，看不出注入是否生效 | 锁屏上的 adb input 是生效的（不需要「USB 调试（安全设置）」）。长按后 0.3s 直接按坐标点按钮；要确认就录屏（`screenrecord`）按帧看，别靠单张截图下结论 |
 | 场景名写「有人物的图」，用户问哪来的人 | AS1 是「柔光」SoftLight01 的复制件，没有人物；相册选图走 AI 抠图，和预置分组走蒙版结果不同 | 素材描述写清来源和抠图方式；需要人物时用真人像照片 |
+| 按无障碍属性判断景深按钮置灰，结论不对 | pandora 景深按钮亮着、选中时无障碍树里也只有 FOCUSABLE；效果按钮置灰时反而有 CLICKABLE | 有没有按钮看 `kg_function_button_hierarchy` 在不在；置灰看截图和 BTN（`updateHierarchyButton`）日志 |
+| 设置壁纸页点壁纸，有时不弹「将壁纸用于」 | `CommonDialogActivity`：画报开着、壁纸类型或三方壁纸要求时直接以「锁屏和桌面」进入 | 两种都处理（GL4 已处理）；看日志 `showDialog: … result=` |
+| 设备日志标记里的中文变成 `????` | Windows 上 adb 传参编码 | `dv.mark` 只写 ASCII；楼层名、壁纸名写进 steps.json |
+| klee 上看不到临时加的 `Log.d` | 国际版默认按 tag 过滤 D 级日志 | `setprop log.tag.<TAG> D`（重启后失效） |
+| 国际版编辑中按 Home 后回不到编辑页 | klee 编辑器退到后台就结束 | 「编辑到一半去开画报」这类场景走不到，不测（用户决定） |

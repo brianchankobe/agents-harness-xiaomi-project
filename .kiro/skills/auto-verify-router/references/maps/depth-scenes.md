@@ -37,8 +37,14 @@
 | V6 | 场景27 无蒙版预置图后点景深 | 柔光第 2 个 → 点景深 | MJ-1；:1529 | `SEL type=image` | 有柔光分组 | 预置 |
 | V7 | 场景28 进入后立刻点景深 | 当前模板进入，不等稳定点景深 ×2 | MJ-1；进入恢复 onlySet=true | `LOAD cross_match` | 全部 | — |
 | V8 | 场景29 锁屏长按进入后点景深 | 锁屏长按 → 自定义锁屏 → 十字楼 → 当前模板（保留已保存的抠图）→ 点景深 ×2 | MJ-1（用户真实路径，替代 V1）；进入恢复 `Load.Static` onlySet=true | `LOAD cross_match → W n onlySet=true`；C 侧 `D Static → D UserToggle` | 国内版 | 当前模板本身（不改缓存） |
+| GL1 | 场景30 画报·锁屏长按进「我的搭配」 | 锁屏长按 → 十字楼「我的搭配」当前模板，再向左滑进历史模板（`DV_GL_HISTORY`，默认 2 个） | 景深可用性（S3）：只看不点 | 每个入口一行 `STEP btn-<入口> depth=<none\|属性>` | 全部 | 画报先打开（见下） |
+| GL2 | 场景31 画报·十字楼其他楼层 | 同上进入，逐层上滑，每层进中间那张（`DV_GL_FLOORS` 可只看指定楼层；楼层名在 steps.json） | 同上 | `STEP btn-floorN` | 全部 | 同上 |
+| GL3 | 场景32 画报·系统个性化模板 | 系统个性化卡片：当前模板，再向左滑进历史模板 | 同上 | `STEP btn-personalizeN` | pandora 已标定；klee 入口不同（见设备地图） | 同上 |
+| GL4 | 场景33 画报·系统个性化壁纸页 | 壁纸页各分组第 N 张（`selectors.gl_wp`，默认历史壁纸、柔光、经典风光、萌宠第 1 张）→ 弹框选「锁屏」→ 编辑页 | 同上 | `STEP btn-wallpaperN` | pandora 已标定；klee 壁纸页结构不同，未脚本化 | 同上 |
 
-必跑集：A~L；扩展：M、N、O0、O1、Q；按设备：T（Byron）、S1~S3 + K（klee）；整链对照（改动前包用 origin/master-x）：`toggle`（V2~V8）；V1 要改当前模板缓存、不是正常用户路径，只在需要「进入时重新抠图」时单独跑。
+必跑集：A~L；扩展：M、N、O0、O1、Q；按设备：T（Byron）、S1~S3 + K（klee）；整链对照（改动前包用 origin/master-x）：`toggle`（V2~V8）；V1 要改当前模板缓存、不是正常用户路径，只在需要「进入时重新抠图」时单独跑；画报入口：GL1~GL4（只在改到景深可用性判断时跑，画报先打开）。
+
+画报入口单包看结果：`dv.py pull` 后 `dv.py extract <轮次>`，看每个会话里的 `STEP btn-…` 行（`depth=none` 表示没有景深按钮）；置灰与否看截图。2026-12-21 klee 国际版画报开着，4 个入口 12 处都没有景深按钮（国际版按全局开关，不建景深按钮）；国内版按模板记画报，预期只有画报模板受影响。
 
 任意场景都可以改成从锁屏长按进入：`DV_ENTRY=lock`（默认 `cmd` 用 am start 直接拉起）。两种入口不要在一组对比里混用。
 
@@ -51,6 +57,7 @@
 | C、C2 | `COLD_AI`：会话前 `pkill com.xiaomi.aiservice:videoSegment`。AI 进程热的时候不发进度回调、3s 内直接完成，进度框不会出现 |
 | D | 点景深后固定等 0.8s 再进最近任务；不要等进度回调（等到时往往已生成完） |
 | O0、O1 | 准备（一次，B/C 共用）：当前模板关景深并应用；`su` 把 `/data/user_de/0/com.miui.aod/files/templates/current/subject`、`subject_mask` 改名为 `*.dvbak`，否则进入时直接用缓存主体、不重新抠图。结束：改回文件名、开景深并应用、设置恢复为 1。先打包备份 `templates/` |
+| GL1~GL4 | 开画报、关画报都先征得用户同意。国际版（klee）：`am start -a com.miui.android.fashiongallery.setting.SETTING` 点轮播开关（klee 1099,789），`settings get secure lock_screen_magazine_status` 变 1；结束点同一开关关掉。国内版按模板记画报（loopType），打开会把当前模板换成画报模板：先 `su` 打包备份 `/data/user_de/0/com.miui.aod/files/templates/`，恢复方式和用户确认 |
 
 ## 素材
 

@@ -5,5 +5,7 @@
     "AS2": "照片，2026-12-14 20:48:02.000，",
     "AS5a": "照片，2026-12-14 20:47:26.000，"
   },
-  "album_entry": {"rid": "mCardTitle", "text": "本地相册"}
+  "album_entry": {"rid": "mCardTitle", "text": "本地相册"},
+  "lock_longpress": [634, 1500],
+  "lock_custom_btn": [634, 2580]
 }

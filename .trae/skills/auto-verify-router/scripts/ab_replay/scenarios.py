@@ -183,8 +183,10 @@ class Run:
         time.sleep(1.5)
         dv.wait_node(rid="kg_btn_editor_cancel", timeout=10)
 
-    def exit_edit(self):
-        self.step("exit")
+    def exit_edit(self, step=True):
+        # step=False：一个会话里多次进出编辑页时用；「-exit」步骤之后 P1 只比较写入
+        if step:
+            self.step("exit")
         dv.tap_node(dv.wait_node(rid="kg_btn_editor_cancel"))
         time.sleep(1.2)
         b = dv.find(dv.layout(), rid="button1", text="放弃")
@@ -727,6 +729,139 @@ def s_V8(r):
     r.exit_edit()
 
 
+# ---------- 画报开着时各入口的景深按钮（S3 可用性收口） ----------
+# 只看不点：每个入口进编辑页后把底部按钮写成 STEP 标记（进 A/B 比较）并截图。
+# 画报由人按 depth-scenes.md 先打开，脚本不改设备设置。
+GL_HISTORY = int(os.environ.get("DV_GL_HISTORY", "2"))  # 每个入口最多看几个历史模板
+GL_FLOORS = [x for x in os.environ.get("DV_GL_FLOORS", "").split(",") if x]  # 空 = 所有楼层
+GL_WP = SEL.get("gl_wp", [["历史壁纸", 1], ["柔光", 1], ["经典风光", 1], ["萌宠", 1]])
+PERSONALIZE_CMD = SEL.get("personalize_cmd", "am start -f 0x10008000 -n "
+                          "com.android.thememanager/.settings.personalize.activity.PersonalizeActivity")
+
+
+def _size():
+    w, h = re.findall(r"(\d+)x(\d+)", dv.sh("wm size"))[-1]
+    return int(w), int(h)
+
+
+def bar(r, name, title=None):
+    """记录编辑页底部按钮：STEP <会话> btn-<name> depth=<none|无障碍属性/状态> <按钮列表>。
+    景深按钮在无障碍树里亮着时也只有 FOCUSABLE，置灰与否看截图和 BTN 日志。标记只能用 ASCII。"""
+    dv.wait_node(rid="kg_btn_editor_cancel", timeout=20)
+    r.quiet(2.0, 12)
+    btn = {n["resource-id"].rsplit("kg_function_button_", 1)[1]: n for n in dv.layout()
+           if "kg_function_button_" in n.get("resource-id", "")}
+    h = btn.get("hierarchy")
+    depth = "%s/%s" % (",".join(h.get("interactions", [])), ",".join(h.get("state", []))) if h else "none"
+    dv.mark("STEP %s btn-%s depth=%s %s" % (r.sess, name, depth, ",".join(sorted(btn))))
+    r.step(name)
+    if title:
+        r.steps[-1]["title"] = title
+    dv.log("  %s %s depth=%s" % (name, title or "", depth))
+
+
+def _next_card():
+    """十字楼当前楼层向左滑到下一张；右边没有卡片时返回 False。"""
+    ns = dv.layout()
+    cy = dv.find(ns, rid="kg_tv_custom")[0].center[1]  # 「自定义」在当前卡片下沿
+    w, _ = _size()
+    row = []
+    for c in dv.find(ns, rid="kg_template_click_area"):
+        x1, y1, x2, y2 = dv.bounds(c)
+        if y2 - y1 > 500 and y1 < cy < y2 + 200:  # 当前楼层这一行；下一层只在底部露出一截
+            row.append(c)
+    mid = [c for c in row if abs(c.center[0] - w // 2) < w // 10]
+    if not mid or not [c for c in row if c.center[0] > mid[0].center[0] + w // 4]:
+        return False
+    y = mid[0].center[1]
+    dv.sh("input swipe %d %d %d %d 300" % (w * 74 // 100, y, w * 25 // 100, y))
+    time.sleep(2.0)
+    return True
+
+
+def s_GL1(r):
+    # 场景30：锁屏长按 → 自定义锁屏 → 十字楼「我的搭配」当前模板，再向左滑看历史模板（取消后十字楼停在原位置）
+    r.enter_cross_from_lock()
+    r.step("cross")
+    for i in range(GL_HISTORY + 1):
+        if i and not _next_card():
+            dv.log("  没有更多历史模板")
+            break
+        r.custom()
+        bar(r, "mine%d" % i)  # mine0 = 当前模板
+        r.exit_edit(step=False)
+
+
+def s_GL2(r):
+    # 场景31：同样进十字楼，逐层上滑，每层进中间那张预置模板（楼层名写进 steps.json）
+    r.enter_cross_from_lock()
+    r.step("cross")
+    w, h = _size()
+    seen = []
+    for _ in range(12):
+        dv.sh("input swipe %d %d %d %d 300" % (w // 2, h * 3 // 4, w // 2, h * 26 // 100))
+        time.sleep(2.5)
+        t = dv.find(dv.layout(), rid="kg_tv_title")
+        title = t[0].get("text") if t else ""
+        if not title or title in seen:
+            break
+        seen.append(title)
+        if GL_FLOORS and title not in GL_FLOORS:
+            continue
+        r.custom()
+        bar(r, "floor%d" % len(seen), title)
+        r.exit_edit(step=False)
+
+
+def s_GL3(r):
+    # 场景32：设置·系统个性化，点当前模板卡片；再向左滑看历史模板（历史页有「删除」，不要点）
+    dv.sh(PERSONALIZE_CMD)
+    cy = dv.wait_node(rid="view_pager", timeout=15).center[1]
+    time.sleep(1.5)
+    w, _ = _size()
+    for i in range(GL_HISTORY + 1):
+        if i:
+            dv.sh("input swipe %d %d %d %d 300" % (w * 78 // 100, cy, w * 20 // 100, cy))
+            time.sleep(1.5)
+            if not dv.find(dv.layout(), rid="template_delete_button"):
+                dv.log("  没有更多历史模板")
+                break
+        p = r.ls.pos()
+        dv.tap_node(dv.wait_node(rid="template_keyguard_container"))
+        r.ls.wait(r"loadTemplateData: source=", p, 20)
+        r.ls.refresh_pid()
+        bar(r, "personalize%d" % i)  # personalize0 = 当前模板
+        r.exit_edit(step=False)
+        dv.wait_node(rid="view_pager", timeout=10)
+
+
+def s_GL4(r):
+    # 场景33：设置·系统个性化·壁纸页，各分组第 N 张 → 「将壁纸用于」选「锁屏」→ 编辑页。
+    # 画报开着等情况不弹框，直接以「锁屏和桌面」进入（日志 showDialog: … result=DIRECT_ALL）
+    dv.sh(PERSONALIZE_CMD)
+    dv.tap_node(dv.wait_node(rid="wallpaper_item", timeout=15))
+    dv.wait_node(rid="tv_group_title", timeout=15)
+    time.sleep(1.0)
+    for i, (group, idx) in enumerate(GL_WP):
+        p = r.ls.pos()
+        dv.picker_pick(group, idx)
+        end = time.time() + 25  # 动态壁纸先做视频检查，弹框要十几秒
+        while time.time() < end:
+            ns = dv.layout()
+            if dv.find(ns, rid="kg_btn_editor_cancel"):
+                break
+            s = dv.find(ns, rid="text1", text="锁屏")
+            if s:
+                dv.tap_node(s[0])
+                break
+            time.sleep(0.8)
+        r.ls.wait(r"loadTemplateData: source=", p, 20)
+        r.ls.refresh_pid()
+        bar(r, "wallpaper%d" % i, "%s 第%d个" % (group, idx))
+        r.exit_edit(step=False)
+        dv.wait_node(rid="tv_group_title", timeout=10)
+
+
 SESSIONS = {k[2:]: v for k, v in globals().items() if k.startswith("s_")}
 MUST = list("ABCDEFGHIJKL")
 EXT = list("MNQ")
@@ -769,6 +904,11 @@ ASSERTS = {
     "V6": [[r"^SEL type=image .*mattingMode="]],
     "V7": [[r"^LOAD cross_match"]],
     "V8": [[r"^LOAD cross_match", r"^W \d onlySet=true"]],
+    # 画报入口：只断言走到了编辑页并记下按钮；有没有景深按钮看 STEP btn-… 行，A/B 时进 P1
+    "GL1": [[r"^LOAD ", r"^STEP btn-mine0 "]],
+    "GL2": [[r"^LOAD ", r"^STEP btn-floor1 "]],
+    "GL3": [[r"^LOAD ", r"^STEP btn-personalize0 "]],
+    "GL4": [[r"^LOAD ", r"^STEP btn-wallpaper0 "]],
 }
 # C 轮专有断言：写入前的 dispatch（只在 C 检查）
 C_ASSERTS = {
