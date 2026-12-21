@@ -23,6 +23,8 @@ description: 设备自动化验证的路由和地图。按验证目的选方法�
 │   └── 录屏拆帧 ─────────────────────→ framelen-diagnose
 ├── 截图里一块内容来源不明（转了、缩了、混入别的图）
 │   └── 截图像素反推 ─────────────────→ screenshot-reverse
+├── 验证跑完，要交付带截图和日志的大白话报告
+│   └── 测试报告输出 ─────────────────→ test-report-writer
 └── 任何一轮设备验证开始前
     └── 前置检查（被测包、前提、注入、采集、残留、对照）→ verify-preflight
 ```
@@ -39,6 +41,7 @@ description: 设备自动化验证的路由和地图。按验证目的选方法�
 | fluency-perfetto | 流畅度 M1/M2/M3 | skill `fluency-test-perfetto` | 该 skill |
 | frame-diagnose | 录屏拆帧找异常帧 | skill `framelen-diagnose` | 该 skill |
 | screenshot-reverse | 截图内容反推来源和变换 | skill `screenshot-reverse` | 该 skill |
+| test-report | 非 A/B 的验证结果写成 HTML 报告（截图、日志、白话结论） | skill `test-report-writer` | 该 skill |
 
 ## 3. 地图：领域 → 场景包 → 设备 → UI 路径
 
