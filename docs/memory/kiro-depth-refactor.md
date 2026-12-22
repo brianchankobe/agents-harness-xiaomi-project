@@ -41,7 +41,7 @@
 - 34 条「判断错」问题单分类：口径不一致（S3 能解）/ 时序 / 不在编辑页 / 产品设计。
 - 涂鸦模板抠图判断（DoodleTemplateView）单独一个函数；`HierarchyImageView.isSupportHierarchy`（会话外，PadB 口径不同）不在本次范围。
 - 其他已知坑：`EffectsTemplateView:1615/1642` 加载框 show/hide 两次求 `shouldEnableHierarchy()` 有卡住风险；`KgVisualCheckBox` 只存一个监听器导致置灰提示旧副本失效；`EffectsTemplateView:1115` 滤镜支持条件；`BaseTemplateView:2170` 国际版画报不建景深按钮；`EditFragment.kt:1383-1386` 先 dispatch 后 `setGalleryOpened`。
-- **切片 C / 整链评审遗留**（Kiro `sess_9b1dfd26`/`sess_de9f0e2d`，2026-12-16）：
+- **切片 C / 整链评审遗留**（P1 已处理 MN-6 `DEPTH_CONTROLLER_DEMO` 删除、MN-4 注释、场景单测参数改名/glass 分支对齐；MN-5 手抄 View 分支仍在，文件头注释基线 `dfc148a9b` 不是当前 HEAD 祖先（NT-1 残留）；MJ-1/MN-2/MN-3/N4 未见后续关闭记录）：（Kiro `sess_9b1dfd26`/`sess_de9f0e2d`，2026-12-16）：
   - MJ-1（点景深方向改按状态算，待真机确认，切片 A 引入）；
   - M1/MN-1/NT-2（`SourceChecked` 每次回首帧打 `Log.i`）；
   - MN-2（视频切时钟/视频有景深资源时点击新增 `VIDEO_*` onlySet 写入）；
@@ -61,7 +61,7 @@
 - rebase 到 `origin/master-x` `6b59912a0`；单测 13 类 176 例通过（评审强制重跑：深度相关 10 类 153 过；11 个 Exif 失败为 Windows 环境原因）。
 - S3 提交：HEAD `956591749`（经 93dc919e4 → f1fd13187 amend，仅 message 变化），Gerrit 11633597 PS3，topic `depth-state-refactor`；`[AI-CR]` 指向 CR 飞书文档 `https://www.feishu.cn/docx/L0hBdvnaSos5J5xror1cjnNanEb`；Gerrit 评论已回填（`[AI CR] 审查报告 + 代码审查 PASS / 测试验证 待测试`）。
 - 评审 `review/review-report-s3.md`：Approve with comments；代码审查 PASS / 测试验证 待测试；Blocker/Major 0，Minor 4（F1 日志字段顺序与 EnableCheck 文案变化与“业务日志不变”不符；F3 onDepthAvoidResult detach 后迟到回调不再写状态（待确认是否预期）；F4 KDoc/过期注释；F7 提交说明测试统计口径不可复现）；Nit 3（F5 depthWallpaper 读两次；F6 可空强转 + else；F8 DepthControllerTest 缺尾换行）。均未处理。
-- PS3 上 CI `Commit-MSG-Check` / `Commit-MSG-Check-V2` 显示失败（未查原因）。
+- CI（2026-12-23 02:12 查询）：topic 下已 rebase 的 change 都带 `Commit-MSG-Check: -1` 与 `Commit-MSG-Check-V2: -1`（不止 S3；原因未查）；S3 11633597 PS3 还有 `CI-Checks: -1`，`AI-Code-Review: +1`、`CI-Build-Check: +1`。
 - 6 个 Gerrit change 全部 NEW 未合并：11209926(S0)、11496461(A 单测)、11496462(A)、11562327(B)、11603119(C)、11633597(S3)。
 - 用户 2026-12-17 决定：合并为一笔前做全量用户场景 + 边界场景测试；learn 统一做。
 
@@ -79,5 +79,6 @@
 | `sess_2be59122-affd-4abe-be7a-31de548b7d7f` | S3 重构方向独立评估（subagent） | 2026-12-17 | 302 KB | 同上 |
 | `sess_258f7746-c365-47c3-ae0a-640db0671e62` | goal：方案 HTML + openspec apply | 2026-12-21 | 1.2 MB | 同上 |
 
-- 导出包：`kiro-77506275-景深重构会话.tar.gz`（主会话 2026-11-27~12-04 早段导出，cwd 为 `/home/mi/chenyangye/agent-harness-xiaomi-project-refactor`）。
-- 各会话的逐条摘录（用户消息 + 助手 Say）暂存于 `C:\Users\Brian Chan\AppData\Local\Temp\kwork\kiro_*_extract.txt`（临时文件）。
+- 导出包：`kiro-77506275-景深重构会话.tar.gz`（1480 条、2026-11-27 ~ 2026-12-04 早段导出，cwd 为 `/home/mi/chenyangye/agent-harness-xiaomi-project-refactor`；105 条 Prompt 全部能在本地主会话中命中，本地会话记录到 12-22，导出包没有超出本地会话的新增内容）。
+- 逐条摘录（用户消息 + 助手 Say）归档在本目录 `kiro-extracts/`：`kiro_cli_extract.txt`、`kiro_goal_extract.txt`、`kiro_rev1_extract.txt`、`kiro_rev2_extract.txt`、`kiro_sub17_extract.txt`。
+- 补充：`~/.kiro/memories/memories.db` 为空（Kiro 本地记忆库无内容，本次从会话 `messages.jsonl` 提取）；与景深重构无关的 Kiro 会话（TR4/述职/绩效/其他工作区等）未纳入。

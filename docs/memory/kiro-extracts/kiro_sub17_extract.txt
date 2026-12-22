@@ -1,0 +1,117 @@
+# sub17 sess_2be59122-affd-4abe-be7a-31de548b7d7f users=1 says=1
+
+
+===== USER [2026-12-17T09:06:15.625Z] =====
+你是一位资深 Android 架构评审，请对一份「重构方向讨论」做独立评估。只读，禁止修改任何代码或文件（不要 git 提交、不要改工作树）。用中文输出，白话、具体，给出代码证据（文件:行号）。
+
+## 背景
+- 仓库：D:\lockscreen\agents-harness-xiaomi-project-refactor\platform\packages\apps\MiuiAod-depth-slice-a（分支 refactor/depth-slice-a，HEAD d23aee4f2，父链 25e5bacc0 = origin/master-x）。路径前缀 keyguardeditor/src/main/java/com/miui/keyguard/editor/。
+- 这是锁屏编辑器「景深（hierarchy/depth）」重构。已完成：切片 A/B/C 把 hierarchyStatus 的全部写入收口到 viewmodel/depth/DepthController（事件只带事实，规则在 controller；View 读事实后 dispatch(DepthEvent.Xxx)）。重构要求行为不变。
+- 已决定本期不做：S2b 视频生成会话、S1（读取方改读 DepthState、magicType 写入收口）。
+- 现在讨论 S3：专项方案「DepthAvailability：能否开启景深的唯一判断入口」，原文快照见上下文文件（§4.2.4 设计、§4.2.14 判断点清单与做法；快照基于较早代码，行号已漂移）。专项方案原话：建 DepthAvailability.evaluate(input)，按 设备→时钟模板→壁纸类型/预置→效果滤镜→画报→抠图设置/抠图结果/AI 顺序检查，返回第一个不满足的条件作为 reason；内部调用现有函数不重写条件；对每组调用点写对比单测（旧表达式 vs evaluate 对应结果）；原来少查条件的调用点只取 evaluate 里对应的几项检查；置灰提示的 4 种文案改由 reason 决定；不动 unSupportHierarchyTypes、避让逻辑、supportSubject 写入、会话外调用；约 45 处判断。
+
+## 主会话的探索结论（请独立核对，不要默认它是对的）
+1. 在 HEAD 上 grep 的调用点数量：shouldEnableHierarchy() 13 处、isSupportHierarchyDevices() 10、clock.supportHierarchy() 7、FileUtil.isSupportVideoDepth( 9、isWallpaperSupportHierarchy 1、isPresetDepthVideo 1、isPresetVideoDepthBlocked 2、isSupportMatting 3（含 Doodle 2）、isAiDepthNotSupported 2、isInternationalGalleryOpen 2、shouldOpenVideoDepth 2、shouldEnableVideoDepthWithCloseStatus 1（范围 edit/ 与 viewmodel/）。
+2. 关键判断：这约 45 处并不都在回答「景深按钮能不能开」，按用途可分为：①按钮能否开启/状态（shouldEnableHierarchy 及切片 C 事件字段 depthEnabled）；②置灰提示原因（EffectsTemplateView 约 :603-619 的 4 种 Toast）；③要不要做某个动作（建视频景深前景层 EffectsTemplateView:184-190、建抠图编辑器 :363、换壁纸是否抠图 :1337、LivePhoto 主动生成 :839）；④视频景深用哪个播放器（BaseTemplateView:1598 / :4150）；⑤滤镜映射（EffectsTemplateView:1030）；⑥切时钟样式时按钮显隐（BaseTemplateView:1212，TemplateSwitch 事件）。
+3. 行为坑：手写「设备 && 时钟」的点（如 :1212、:1598、:4150、:1030）不含国际版画报条件，统一时若用完整判断会改变国际版画报开启时的行为；时钟层为空时默认值不一致（shouldEnableHierarchy 与 :1030 为 ?: true，:1598/:4150 为 ?: false）；涂鸦模板 DoodleTemplateView:268/:280 另有一层抠图设置条件；切片 C 的视频源校验事件 VideoDepth.SourceChecked 用 isSupportHierarchyDevices() && clock.supportHierarchy()（不含画报），与 depthEnabled 口径不同。
+4. 三个方向：
+   - A 窄：只做①②——一个入口给出「能不能开 + 原因」，置灰提示改由原因决定；③④⑤⑥ 不动。约 15~20 处。
+   - B 全量：按专项方案 evaluate(input) 返回逐项结果，45 处全替换。
+   - C 最小：不建新类，只把手写「设备 && 时钟」抽成具名函数（如 clockSupportsDepth()），保留 shouldEnableHierarchy。
+   主会话倾向 A，理由：专项 §2.2 中 S3 针对「能否开启判断错（该开开不了、不该开能开、该置灰没置灰）」34 条问题单，对应①②；③~⑥ 是其他动作的前置条件，硬统一收益有限、风险大。
+5. 入口形态：主会话倾向「纯函数，由 View 收集事实调用，结果作为事件字段传给 controller」（与切片 C「事件只带事实」一致），而不是 controller 自己读设备/时钟/设置。
+6. 未定：评审遗留小项（删除无引用常量 DEPTH_CONTROLLER_DEMO、给 DepthController handler 单槽位补注释、场景单测参数改名+glass 分支对齐 bitmap!=null）放进 S3 同一个 change 还是单独先提。
+
+## 请你输出
+1. 事实核对：逐条核对上面 1~3 的数量、分类、行号与行为坑是否属实；指出错误、遗漏（例如漏掉的判断点、别的默认值差异、异步/线程/时序问题、横竖屏或大屏 largeScreenHierarchyEnable 相关判断、HierarchyImageView / WallpaperEditor 里的判断是否属于编辑会话等）。
+2. 对 A/B/C 的独立评估：各自真实改动面、行为不变的验证难度（单测可测性：View 状态难构造的问题）、对「能否开启判断错」这类问题的实际收益；你推荐哪个或提出更好的 D，并给理由。特别评估：方向 A 的「原因（reason）」在现有 4 种置灰提示的判断顺序下，能否做到行为完全不变（注意提示判断里用到 isInThirdPartyWallpaperService、isGalleryOpened、subject bitmap、hierarchyStatus==AVOID_CLOSE、LivePhoto 等，并不都是「能否开启」的条件）。
+3. 入口形态（纯函数 vs controller 读取）的利弊与推荐。
+4. 评审遗留小项放同一 change 还是单独提的建议。
+5. 建议的下一步（explore 还应先弄清什么、proposal 的范围边界、验收口径），以及你认为主会话判断里最可能错的地方。
+控制在约 1500 字以内，结论先行。
+
+
+########## ASSISTANT SAYS ##########
+
+===== ASSISTANT [2026-12-17T09:10:41.059Z] =====
+**S3 评审结论：不建议照专项方案做 B，A 也要改一下。推荐 D：保留现有多种判断口径，只把它们起名、显式化；置灰提示抽成按点击时事实计算的纯函数。**
+
+主会话最可能错在一个前提上。`shouldEnableHierarchy()`（也就是事件里的 `depthEnabled`）并不负责置灰。它只决定两件事：按钮隐藏（`EffectsTemplateView.kt:595-597`、`BaseTemplateView.kt:1213` 设为 GONE），以及事件落到 USER_OPEN 还是 USER_CLOSE（`DepthController.kt:131/140/146/154`）。真正写 DISABLE 的规则，切片 A/B/C 已经都收进了 `DepthController`：WallpaperUnsupported、NoSegment、NotImageOrLivePhoto、`depthAllowed`、Segment.Result、AiUnsupported、SourceChecked、画报相关事件。所以 A 里的①和已完成的工作大半重叠。`DepthState.block` 只有 NONE/AVOID/UNSUPPORTED，不带原因（`DepthState.kt:10`）。
+
+## 1. 事实核对
+
+**数量**：基本属实，有一处错。`isAiDepthNotSupported` 只有 1 个调用点（`BaseTemplateView.kt:2646`）；:3335 是定义，:2598 是注释。
+
+**分类错误**
+- `BaseTemplateView.kt:1598/:4150` 只查时钟，不查设备（`?.supportHierarchy() ?: false`）。第一个分支 `isDepthVideo(magicType) && supportHierarchy` 连 `isSupportVideoDepth` 都不查。把它们归为「设备 && 时钟」不对。
+- 时钟层为空时的默认值有 3 种，不是 2 种：
+  - `?: true`：:3303、`EffectsTemplateView.kt:1030`
+  - `?: false`：:1598、:4150
+  - `== true`（为空即 false）：`EffectsTemplateView.kt:839`、`BaseTemplateView.kt:1932`
+
+  其中 :839 写的是 `shouldEnableHierarchy() && … && clock?.supportHierarchy()==true`。时钟层为空时，前半段按 true 算，后半段按 false 算，同一行里口径自相矛盾。
+
+**漏掉的判断点**
+- `EffectsTemplateView.kt:1115`：`wallpaperFilterData[id].supportHierarchy`。这才是专项方案里的「效果滤镜」条件；:1030 是 changeEffectData 改滤镜 id，是另一回事。
+- `BaseTemplateView.kt:2170`：国际版画报开着时，根本不调用 `initHierarchyButton`，景深按钮不存在。
+- `EffectsTemplateView.kt:1615/:1642`：加载框的显示和隐藏都用 `shouldEnableHierarchy()` 把门。两次求值之间结果变了，加载框可能卡住，`disableAllExceptHierarchy` 不会恢复。
+- 其他：:890（玻璃滤镜提示框）、`WallpaperChangedCallBack.kt:161`（DFX 上报）、`BaseTemplateView.kt:3429`（视频转图片写 magicType）、`EffectsTemplateView.kt:297`（`largeScreenHierarchyEnable`，只在非编辑态或截图时生效）、`DoodleTemplateView.kt:326`（读的是状态，不是能力）。
+
+**时序问题**
+- 国际版的 `isGalleryOpened` 在 init 里由协程异步设置（`BaseTemplateView.kt:503-511`），所以 `shouldEnableHierarchy()` 的结果取决于什么时候求值。
+- :1408 和 `WallpaperChangedCallBack.kt:216/:251` 是在异步抠图结果回来时才求值。
+- 编辑中途打开画报轮播时，`EditFragment.kt:1383-1386` 先 dispatch，再 `setGalleryOpened(true)`。
+
+**行为坑，补一个具体场景**：国际版，编辑中途打开画报轮播，此时状态写成 USER_CLOSE（`DepthController.kt:252`），按钮已经建好。接着切时钟样式，:1212 的 `clockSupportsDepth` 不含画报条件，走到 `DepthController.kt:270` 可能重新写成 USER_OPEN，按钮也会被设回 VISIBLE。这是现有行为。统一口径会改掉它，属于修复，需要产品确认。
+
+**置灰提示有两份**：:376-389 那份已经失效。`KgVisualCheckBox.kt:142-144` 只存一个监听器，会被 :603 覆盖。
+
+**会话边界**
+- `HierarchyImageView.isSupportHierarchy` 只被 `TemplateApiImpl.kt:4096` 调用（主题暗化配置），属于会话外。它按 templateId 判断，只排除 RHOMBUS 和 SMART_FRAME，没有 PAD_EXCLUSIVE_B（`PadBTemplateView.kt:116` 覆写为 false），口径又不一样。
+- `WallpaperEditor.isDepthVideo` 还被 `HomeTemplateView.kt:987` 用到。
+
+## 2. A/B/C 评估
+
+**B（全量替换）**：风险最高，收益最不确定。
+- 对比单测做不成。旧表达式读的是 View 字段（时钟层、`isGalleryOpened`、`templateConfig`），而现有测试里没有任何 View 级测试，只有 `DepthControllerTest` 这类测 controller 和 ViewModel 的。要做对比，只能先把旧表达式抽成函数，结果就成了函数和自己比，证明不了什么。
+- 「只取对应的几项检查」等于把 3 种口径搬进一个类，又多一层间接调用，对象内部还是多口径。
+
+**A 的问题**
+- ①已经由 controller 承担，见开头。
+- ②用 `reason` 决定提示，做不到行为完全不变。现在的提示链（:605-619）是在点击时求值：第三方壁纸服务 → `isGalleryOpened` → 「(无主体 && 状态≠AVOID_CLOSE) 或 (有主体 && LivePhoto)」 → 「有主体 或 AVOID_CLOSE」。这些条件多数是运行时状态，不是能否开启的条件。如果 `reason` 在写 DISABLE 时就记下来，到用户点击时可能已经过期（主体是异步设置的，画报可能中途切换）。而且第三方壁纸服务只藏在 `isWallpaperSupportHierarchy` 里，专项方案的检查顺序覆盖不到它。
+
+**C**：风险低，但只做了起名，没碰置灰提示。
+
+**D（推荐）**
+1. 给现有 3 种口径分别起名：`depthEnabled`（即 `shouldEnableHierarchy`）、`clockSupportsDepth`（设备 && 时钟）、`clockOnlyForVideo`。时钟层为空时的默认值作为显式参数，每个调用点保持原值。写真值表单测，同时列一份「不一致清单」给产品。
+2. 把 :605-619 原样抽成 `depthDisabledTip(thirdParty, galleryOpened, hasSubject, avoidClosed, livePhoto)`，仍在点击时调用，可以完整单测。删掉失效的 :376-389。
+
+D 改动大约 20 处，每一处都可以逐行确认行为不变。
+
+## 3. 入口形态
+
+推荐纯函数，由 View 收集事实、结果放进事件字段。原因有两条：求值时机和现在完全一致，这一点在异步回调和国际版画报协程的场景下很关键；controller 也不用反向依赖时钟层。
+
+缺点是事实仍然在多处收集。补救办法是在 `BaseTemplateView` 加一个 `depthFacts()` 统一收集。
+
+不推荐让 controller 自己去读：读取时间点会从「事件产生时」挪到「dispatch 时」，ViewModel 也会和 View 耦合在一起。
+
+## 4. 评审遗留小项
+
+单独先提一个纯清理 change。`DEPTH_CONTROLLER_DEMO` 只在 `DepthDemoConfig.kt:8` 定义，没有引用。场景单测改名和 glass 分支对齐都只改测试，可以放在一起。这样 S3 的 diff 只剩口径相关的改动。
+
+## 5. 下一步
+
+**explore 还要先弄清三件事**
+- 34 条问题单逐条落到具体判断点和触发时序上，看有多少是在编辑会话内、可以通过统一口径修掉的。我估计不少属于时序问题或会话外问题，统一调用点修不了。
+- 国际版中途打开画报再切时钟这条路径，在设备上能不能走到。
+- 时钟层为空会不会真的发生。
+
+**proposal 边界**：只做 D 的两部分。所有口径不一致的地方只列清单、不修。B 推迟，等问题单映射做完再决定。
+
+**验收口径**
+- 两个纯函数的真值表单测通过，已有的 `DepthControllerTest` 和场景单测通过。
+- diff 逐处核对三项不变：输入、默认值、求值时机。
+- 在设备上用 auto-verify-router 跑 hierarchyStatus A/B 回放，覆盖切时钟、画报、LivePhoto、视频景深、置灰点击这几类场景。
+
+**主会话最可能错的地方**：把 `depthEnabled` 当成「能不能开」，以及认为改用 `reason` 决定提示能保持行为不变。

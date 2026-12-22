@@ -1,0 +1,89 @@
+# goal sess_258f7746-c365-47c3-ae0a-640db0671e62 users=1 says=4
+
+
+===== USER [2026-12-21T13:55:26.479Z] =====
+## Objective
+
+Work autonomously toward this goal using all available tools:
+
+<goal>
+1. 和上次一样出一个大白话html版的方案解释（结合代码）。逻辑要清晰，并且帮我打开
+2. /openspec-aaply-change 可以开始了
+</goal>
+
+## Work Ethic
+
+- Make maximum progress each iteration regardless of how much work remains.
+- Partial progress is ALWAYS better than no progress. Bias for action.
+- Start the hardest remaining sub-task NOW, even if you can't finish it this iteration.
+
+## Guardrails
+
+The ONLY valid reasons to stop without completing are:
+- A hard environmental blocker you cannot work around (missing credentials, unavailable service, permission denied)
+- A required irreversible action awaiting human approval
+
+Difficulty, scope, or time estimates are not valid reasons to stop.
+
+## Completion Standard
+
+You may ONLY call send_message with severity 'success' when:
+1. Each success criterion has been individually verified by concrete tool output (tests, file reads, command results)
+2. Your summary cites the specific evidence satisfying each criterion
+3. No criterion relies on assumption, belief, or narrative confidence alone
+4. If a verification path is blocked after exhausting alternatives, you MAY complete documenting: what was accomplished, what is blocked, and evidence of the blocker
+
+If ANY criterion lacks verifiable evidence, do NOT signal completion. Continue working.
+
+When all criteria are verified, call send_message with severity 'success' and an evidence-based summary. If blocked, call send_message with severity 'error' explaining the blocker.
+
+Begin working now.
+
+
+########## ASSISTANT SAYS ##########
+
+===== ASSISTANT [2026-12-21T14:08:19.852Z] =====
+Now WallpaperChangedCallBack.
+
+===== ASSISTANT [2026-12-21T14:09:16.014Z] =====
+Compile main sources first.
+
+===== ASSISTANT [2026-12-21T14:14:56.833Z] =====
+Now run the depth-related unit tests.
+
+===== ASSISTANT [2026-12-21T14:22:45.421Z] =====
+两件事都做完了：方案说明 HTML 已经写好并打开，`depth-availability-s3` 的 29 个任务也全部实现（openspec 显示 `all_done`）。单测和出包都通过，改动按任务清单留到 /commit，没有提交。
+
+## 1. 大白话版方案说明
+
+`issue-mgmt/issues/refactor-depth-availability-s3/proposal-explained-v2.html` 已经在浏览器里打开。内容按顺序讲：
+- 为什么不沿用第一版（参数式那版）。
+- 一次景深事件改完以后怎么走：View 只说发生了什么 → Gateway → 判断（不写状态）→ 写状态 → View 按结果做本地动作。
+- 新增的四个角色各管什么：DepthFacts（现读条件）、DepthAvailability（规则）、DepthDecision（判断结果）、DepthGateway（View 侧入口）。
+- 5 组改前/改后代码对照：抠图结果由「判断两遍」变成「判断一次」、切时钟、点灰按钮、进入编辑页、点景深和避让。
+- 为什么要分「判断」和「写状态」两步：有主体时 `setSubjectInfo` 必须在写 USER_OPEN 之前做，一步完成插不进去。
+- 后面是事件改成只带什么、这次收哪些、哪些不变、怎么证明不变，以及风险。
+
+## 2. 代码改动
+
+代码在 `MiuiAod-depth-slice-a` 分支 `refactor/depth-slice-a`，基线 `d23aee4f2`：
+- **新增 4 个文件**：`DepthFacts`、`DepthAvailability`、`DepthDecision`、`DepthGateway`。
+- **控制器**：新增 `decide` / `commit` / `decideDetached`，删掉旧的两个备用函数 `avoidOutcome` / `templateOutcome`。
+- **事件**：10 个需要条件的事件只留「发生了什么」，`DepthNotEnabled` 改名为 `EnableCheck`。
+- **迁移点**：方案定的 13 处派发点都改走 `depth.send` / `decide` + `commit`。
+- **顺手做的**：删掉 `DepthDemoConfig.kt`，「拿不到时钟层」的兜底全部按原写法保留。
+
+## 3. 验证结果
+
+- **单测**：13 个测试类、176 个用例全部通过（改前 154 个）。新增规则单测 10 个、两段式和 Gateway 单测 10 个，控制器单测从 45 个增加到 47 个。
+- **出包**：`:app:assembleWithAodDebug` 编译通过。要带上之前切片用过的 `windows-aidl-path.init.gradle`，不带会报一个本地 Windows 的 AIDL 路径错误，和这次改动无关。
+- **测试包**：`verify/backup/after-s3v2-gateway.apk`，md5 `627B6C1F6DCCC67C3FAE9F53A3F2F291`。
+- **复杂度**：按 lizard 统计，迁移点里 View 自己拼的条件判断从 27 个减到 2 个。但总圈复杂度从 1254 涨到 1299，增加的是新入口和两段式本身，fix-summary 里写明了。
+
+## 4. 和设计稿不完全一样的地方
+
+- **派发日志格式**：条件值写在事件的括号里，例如 `dispatch Video(depthAllowed=false, isDepthVideo=true), …`。这样大多数日志行和改前一字不差，回放脚本里 `^D GlassResult\(`、`^D Video\(` 这类断言不用改。design.md 和 proposal.md 已同步。
+- **回放脚本**：`.agents`、`.claude`、`.kiro`、`.trae` 四份 `scenarios.py` 里 `^D Video\(depthAllowed=` 改成了 `^D Video\(.*depthAllowed=`，只改了本地文件，没有推送。
+- **取 ViewModel 的方式**：避让结果和点景深原来用捕获的 ViewModel，现在每次现取。只有 Fragment 已经 detach 之后两者才会不同：原来会往已脱离的 ViewModel 写，现在不写，界面上看不出区别。
+
+完整的文件清单、每处对照和给 /verified 的回放方案在 `fix-summary.md`（v2），v1 的摘要归档到了 `fixed/v1-param-based/`。下一步可以进入 /verified 做同机 A/B 对比。

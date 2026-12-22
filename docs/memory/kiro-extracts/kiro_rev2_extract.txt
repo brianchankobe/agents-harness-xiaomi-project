@@ -1,0 +1,72 @@
+# rev2 sess_de9f0e2d-9213-4231-b98d-5a0c325e561e users=1 says=3
+
+
+===== USER [2026-12-16T07:50:46.806Z] =====
+按你的定义执行全局 review skill 流程，对下面的改动做代码审查。
+
+- HARNESS_ROOT：D:\lockscreen\agents-harness-xiaomi-project-refactor
+- 仓库：D:\lockscreen\agents-harness-xiaomi-project-refactor\platform\packages\apps\MiuiAod-depth-slice-a（MiuiAod 的 git worktree，分支 refactor/depth-slice-a）
+- 审查范围：整条链 = 提交区间 469246546..HEAD（4 笔提交：4a7682743、b7b203fef、7537c70df、dfc148a9b）加上当前工作区未提交改动（9 个文件，含新增 DepthSceneCharacterizationTest.kt）。即 `git diff 469246546` 的全部内容，作为一个整体评审。469246546 是 origin/master-x。
+- 问题单号（IssueKey）：refactor-depth-status-slice-c
+- 报告路径：D:\lockscreen\agents-harness-xiaomi-project-refactor\issue-mgmt\issues\refactor-depth-status-slice-c\review\review-report-chain.md
+- 客观背景：这是锁屏编辑器景深状态（hierarchyStatus）重构的切片 A、B、C 合集，提交类型为 [Refactor]，目标是行为不变；最终会合成一笔做完整评审。
+- Gerrit 回填、amend、push 未获授权，按规则记入 skipped。
+
+完成后返回：结论、各等级 finding 数量与列表（文件:行号）、Review invocation 回执、报告路径、飞书文档链接（如有）。
+
+
+########## ASSISTANT SAYS ##########
+
+===== ASSISTANT [2026-12-16T07:50:59.227Z] =====
+REVIEW_SKILL_DIR 解析为 `C:\Users\Brian Chan\.agents\skills`。
+
+===== ASSISTANT [2026-12-16T07:51:03.479Z] =====
+Isolation gate: contaminated=no; execution=whole-review-agent; history=none
+
+===== ASSISTANT [2026-12-16T08:01:36.881Z] =====
+```text
+Review invocation: invoked=yes; skill=C:\Users\Brian Chan\.agents\skills\review\SKILL.md; adapter=Shared/锁屏链路 references/lockscreen-review.md + references/os4-aar-aod-gates.md; executed=[Router§0 隔离门禁, common-rules 公共门禁, Step0 变更解析, Step1 CR, Step2 impact(含跨仓搜索), Step2.5 review-checklist(全局 CHECK-001 + 本人 16 条), Step2.6 INSIGHT-001, Step2.7 OS4 AAR/AOD 门禁, Step3 深度审查, Step4 合并输出, Step5 报告, Step6 风险摘要, Step7 飞书文档]; skipped=[rule_query.py: REVIEW_SKILL_DIR 下不存在该脚本，改为按 common-rules 人工检查; Step3 postmortem: 仓库和 harness 下都没有 .claude/postmortem; 单测执行: 只读 Agent，未运行 gradle; Step8 Gerrit 回填: 未授权; Step9 amend: 未授权; Step10 push: 未授权]
+```
+
+Isolation: whole-review-agent；History inherited: none；调用方没有传入非客观输入，无需忽略。
+
+## 结论：Approve with comments
+
+| 维度 | 状态 | 依据 |
+|---|---|---|
+| 代码审查 | PASS | 读完了 `git diff 469246546` 的 20 个文件（+3005/-268）。30 多处 hierarchyStatus 写入逐条和原逻辑比对过，并追了观察者、`updateHierarchyStatus` 默认参数、`getLastStatusRecord`（取出即删除）等上下游。ThemeManager、MiuiSystemUI、common_widgets 里没有消费者。没有发现已确认的阻断缺陷。 |
+| 测试验证 | 待测试 | 我没有跑任何测试。`keyguardeditor/build/test-results` 里有一份 2026-12-16 的结果，比源文件修改时间新：7 个相关测试类共 126 例，0 失败。这不是本次执行的，只能参考。`KgVisualCheckBoxToggleCharacterizationTest` 和 `MagicTypeCharacterizationTest` 不在结果里。还没有实机 A/B 证据。 |
+
+## Finding 统计：Blocker 0 / Major 1（待确认）/ Minor 6 / Nit 3
+
+**Major**
+- **MJ-1（待确认）** 点击景深按钮时，开关方向现在按 hierarchyStatus 计算，原来按按钮选中态翻转。位置：`DepthController.kt:202-227`、`EffectsTemplateView.kt:600-603,681-699`、`KgVisualCheckBox.kt:190-196`。
+  - `onlySet=true` 的写入不会触发按钮渲染，包括 initWithShader 分支（`DepthController.kt:136`）、`Segment.Unavailable`、`Load.NoSegment`、`Load.Static`。视频切静态后状态也可能残留 `VIDEO_*`。这些情况下，按钮选中态和状态可能不一致，方向就会相反。
+  - 我没找到"按钮可点且选中态与状态相反"的确定可达路径，测试也表明这是有意设计。需要实机 P0-1、P0-2 确认。
+
+**Minor**
+- **MN-1** `BaseTemplateView.kt:1928-1934`：视频源校验丢了短路求值。原来只在校验不通过时才取 ViewModel 和判断时钟支持，现在视频每次回到首帧都会 dispatch 并打一条 Log.i。
+- **MN-2** `DepthController.kt:210-216,249-260`、`BaseTemplateView.kt:1212-1223`：视频切换时钟样式、视频有景深资源时点击，会新写入 `VIDEO_*`（onlySet）。原逻辑这两处不写状态。我核对了读取方，没发现可见差异。
+- **MN-3** `EffectsTemplateView.kt:640-678`：避让结果的状态写入（会同步触发观察者）提前到了 `resetStyleEditor`、`updateMagicType`、`reloadTemplateConfigForWallpaperFilter` 之前。暂未发现影响。
+- **MN-4** `DepthController.kt:25-39`、`EffectsTemplateView.kt:603,714-724`：effect handler 只有一个槽位。后注册的视图注销后会置空，不会恢复为仍存活的前一个视图（命中 CHECK-20261026-editor-shared-ref）。目前只有锁屏 EffectsTemplateView 会注册，风险低。
+- **MN-5** `DepthSceneCharacterizationTest.kt:236-311`：ControllerSceneRules 是手工复写的 View 端分支，没有执行真实调用点。调用点是否一致目前只靠 CR 保证，这次我已逐处核对过。
+- **MN-6** `DepthDemoConfig.kt:1-8`：`DEPTH_CONTROLLER_DEMO` 没有任何引用，注释也已过期。
+
+**Nit**
+- **NT-1** `DepthSceneCharacterizationTest.kt:28`：注释里的基线 `a32a4e5a2` 是切片 B 的旧版本，不是 HEAD 的祖先，测试里引用的行号可能和 469246546 对不上。
+- **NT-2** `DepthController.kt:45`：每次 dispatch 都打 Info 级别日志。
+- **NT-3** `EffectsTemplateView.kt:683-697`：controller 没处理这次点击时，仍会上报埋点。
+
+**OS4 门禁**：G2、G4、G6、G7、G8 命中，矩阵都附在报告里；G1、G3、G5 不适用。未验证项：MJ-1 窗口是否可达、MN-3 的时序、全部实机表现。
+
+## 路径解析
+- HARNESS_ROOT = `D:\lockscreen\agents-harness-xiaomi-project-refactor`
+- REPOS_DIR = HARNESS_ROOT（`HARNESS_REPOS_DIR` 未设置）
+- 被审仓库 = `...\platform\packages\apps\MiuiAod-depth-slice-a`（HEAD dfc148a9b，base 469246546）
+- REVIEW_SKILL_DIR = `C:\Users\Brian Chan\.agents\skills`（harness 下 4 个候选目录都没有 `review/SKILL.md`）
+- REPORT_PATH 按调用方指定
+
+## 产物
+- 本地报告：`D:\lockscreen\agents-harness-xiaomi-project-refactor\issue-mgmt\issues\refactor-depth-status-slice-c\review\review-report-chain.md`（含完整证据矩阵和 P0–P2 测试清单）
+- 飞书文档（精简版）：https://www.feishu.cn/docx/BYlkdv8cGoYfxOxpjVwcgJmZn1g
+- 没有回填 Gerrit、没有 amend、没有 push。HEAD 的 Change-Id 是 `I19ad265d902bd3ced91c5d5657671af7646aa484`，工作区的切片 C 改动还没提交。

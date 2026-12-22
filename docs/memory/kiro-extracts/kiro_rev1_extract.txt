@@ -1,0 +1,90 @@
+# rev1 sess_9b1dfd26-dd51-42d1-827d-a28d5946ab47 users=1 says=6
+
+
+===== USER [2026-12-16T07:50:46.458Z] =====
+按你的定义执行全局 review skill 流程，对下面的改动做代码审查。
+
+- HARNESS_ROOT：D:\lockscreen\agents-harness-xiaomi-project-refactor
+- 仓库：D:\lockscreen\agents-harness-xiaomi-project-refactor\platform\packages\apps\MiuiAod-depth-slice-a（MiuiAod 的 git worktree，分支 refactor/depth-slice-a）
+- 审查范围：当前工作区未提交改动，基于 HEAD dfc148a9b（`git diff HEAD`，含新增文件 keyguardeditor/src/test/java/com/miui/keyguard/editor/viewmodel/DepthSceneCharacterizationTest.kt），共 9 个文件
+- 问题单号（IssueKey）：refactor-depth-status-slice-c
+- 报告路径：D:\lockscreen\agents-harness-xiaomi-project-refactor\issue-mgmt\issues\refactor-depth-status-slice-c\review\review-report-sliceC.md
+- 客观背景：这是锁屏编辑器景深状态（hierarchyStatus）重构的第三个切片，提交标题类型为 [Refactor]，目标是行为不变。
+- Gerrit 回填、amend、push 未获授权，按规则记入 skipped。
+
+完成后返回：结论、各等级 finding 数量与列表（文件:行号）、Review invocation 回执、报告路径、飞书文档链接（如有）。
+
+
+########## ASSISTANT SAYS ##########
+
+===== ASSISTANT [2026-12-16T07:51:16.466Z] =====
+Isolation gate: contaminated=no; execution=whole-review-agent; history=none
+
+===== ASSISTANT [2026-12-16T07:53:06.952Z] =====
+Now the test diff.
+
+===== ASSISTANT [2026-12-16T07:58:26.302Z] =====
+Now writing the report.
+
+===== ASSISTANT [2026-12-16T07:58:43.037Z] =====
+Fix two line references (launch at 939, Video at 863).
+
+===== ASSISTANT [2026-12-16T07:59:34.983Z] =====
+Add the Feishu link to the local report.
+
+===== ASSISTANT [2026-12-16T08:00:00.192Z] =====
+```text
+Review invocation: invoked=yes; skill=C:\Users\Brian Chan\.agents\skills\review\SKILL.md; adapter=Shared/锁屏链路 references/lockscreen-review.md + references/os4-aar-aod-gates.md; executed=[Router§0 隔离门禁, Router§1 公共门禁 common-rules.md, 变更列表, review-checklist 加载, INSIGHT 加载, OS4 AAR/AOD 门禁 G1-G8, postmortem 检索, 逐文件检查(上下游 2 层 + 跨仓搜索), impact 影响分析, 深度审查, 报告与风险摘要, 单测执行, Step7 飞书文档]; skipped=[rule_query.py:脚本和 docs/RULES-CODE-QUALITY.md 都不存在，改为按 common-rules 人工检查; postmortem:HARNESS_ROOT 和仓库下都没有 .claude/postmortem; Step8 Gerrit 回填:未获授权，且审查目标是未提交改动、没有 Change-Id; Step9 amend:未获授权; Step10 push:未获授权]
+```
+
+Isolation: whole-review-agent；History inherited: none。没有需要忽略的非客观输入。
+
+## 结论：Approve with comments
+
+| 维度 | 状态 | 依据 |
+|---|---|---|
+| 代码审查 | PASS | 28 处 hierarchyStatus 写入逐处核对了改造前后是否一致：写入值、onlySet、isSync、isBtnChecked、触发条件和求值顺序。仓内 `updateHierarchyStatus` 现在只剩 `EditFragmentViewModel.kt:148` 一个调用方。ThemeManager、SystemUI、common_widgets、MiWallpaper 四个仓都没有引用被删除的 `BaseTemplateView.updateHierarchyStatus`。没有 Blocker 或 Major。 |
+| 测试验证 | 待测试 | 本地跑了 `:keyguardeditor:testDebugUnitTest`，编译通过，7 个相关测试类共 126 例，0 失败。单测不覆盖 View 侧的条件提取，实机回归还没做。 |
+
+## Finding 统计：Blocker 0 / Major 0 / Minor 2 / Nit 5
+
+**Minor**
+- **M1** `keyguardeditor/.../viewmodel/depth/DepthController.kt:45`，触发点在 `BaseTemplateView.kt:1928-1934`。视频每次回到首帧都会 `dispatch(SourceChecked)`，`dispatch` 第一行固定打一条 `Log.i`，校验通过、不写状态时也照样打印。依据是 `BaseTemplateView.kt:4310/4335` 的 EVENT_FIRST_FRAME 回调，以及 `FastPlayerManager.kt:68/188` 的 `seekTo(0)` 循环。结果是编辑页每个播放周期多一条 INFO 日志，状态行为不变。建议不写状态时不打日志，或者降为 `Log.d`。
+- **M2** `keyguardeditor/src/test/.../viewmodel/DepthSceneCharacterizationTest.kt:237-305`。`ControllerSceneRules` 是手抄的 View 分支，测试没有跑到真实的 View 代码。View 侧有几处求值时机变了：
+  - `EffectsTemplateView.kt:1409`：`shouldEnableHierarchy()` 挪到了 reload 之前。
+  - `WallpaperChangedCallBack.kt:212-216`：几个条件改在 `setSubjectInfo` 之前统一求值。
+  - `EffectsTemplateView.kt:951/976` 和 `BaseTemplateView.kt:1929-1932`：多了几次提前求值。
+
+  我读代码确认这几处都和改造前一致：`shouldEnableHierarchy` 只读设备、时钟常量和画报标志，`reloadTemplateConfigForWallpaperFilter` 只用 `postValue`，`setSubjectInfo` 只给字段赋值。建议在提交说明里写清单测的覆盖范围，并补实机 P0 回归。
+
+**Nit**
+- **N1** `DepthSceneCharacterizationTest.kt:28`：注释里的基线 `a32a4e5a2` 不在 HEAD 的祖先链上，是 rebase 前的切片 B。它的 keyguardeditor 代码和 `dfc148a9b` 一致，行号也对得上。建议改成 `dfc148a9b` 或切片 B 的 Change-Id。
+- **N2** `keyguardeditor/src/test/.../viewmodel/depth/DepthControllerTest.kt:661`：文件末尾丢了换行符。
+- **N3** `EffectsTemplateView.kt:342-344`：原来的 "init close" 日志只在真的写入时打印，现在的 "depth not enabled" 只要景深没启用就打印。
+- **N4** `BaseTemplateView.kt:2597-2599`：TODO-4 写了"底层确认 OS5 起 FastPlayer 无法访问 libSEGModel.so"，但没注明出处，需要确认。
+- **N5** `DepthSceneCharacterizationTest.kt:181/278`：测试里 glass 分支按 `hasSubject` 判断，生产代码 `WallpaperChangedCallBack.kt:251` 判断的是 `bitmap != null`。另外 `:44/:108` 的参数 `clockSupportsDepth` 实际对应 `shouldEnableHierarchy()`，建议改名为 `depthEnabled`。
+
+## 门禁回执
+`OS4 AAR/AOD gates: G1=n/a, G2=n/a, G3=n/a, G4=hit, G5=n/a, G6=n/a, G7=hit, G8=hit`。报告里附了四份核对表：28 处写入的改造前后对照、hierarchyStatus 的写入方归属、各事件能写哪些字段、异步回调的写回清单。只有实机运行时序还没验证。
+
+## 建议测试（未执行）
+- **P0 进入编辑页**：有抠图结果、需要 AI 抠图、预置模板不抠图，以及菱形或框形时钟从 USER_OPEN、AVOID_OPEN 进入。
+- **P0 编辑页内换壁纸**：画报开和关，分别换图片、LivePhoto、普通视频、景深视频，以及预置视频景深受限的情况。
+- **P0 抠图结果**：首次进入时带 shader（CASE-246）、`wallpaper_matting_support_2` 关闭、玻璃滤镜。
+- **P1 LivePhoto 视频切静态**：有或无主体，画报开。
+- **P1 视频景深生成**：成功、取消、AI_NOT_SUPPORT、中断，以及校验不通过的视频循环播放时看 M1 的日志量。
+- **P2 国际版画报开启**：各入口都走一遍。
+
+## 报告与链接
+- 报告路径：`D:\lockscreen\agents-harness-xiaomi-project-refactor\issue-mgmt\issues\refactor-depth-status-slice-c\review\review-report-sliceC.md`
+- 飞书文档：https://www.feishu.cn/docx/TdH3dcCD4oBFUOxVBi2c73YCncf（精简版，完整内容以本地报告为准）
+
+## 路径解析
+| 变量 | 解析结果 |
+|---|---|
+| HARNESS_ROOT | `D:\lockscreen\agents-harness-xiaomi-project-refactor` |
+| REPOS_DIR | 环境变量未设置，用 HARNESS_ROOT；跨仓搜索用的是 `platform/packages/apps/{ThemeManager,MiuiSystemUI,MiWallpaper}` 和 `miui/sysui/common_widgets` |
+| REVIEW_SKILL_DIR | `C:\Users\Brian Chan\.agents\skills\review`，是指向 `~/.claude/shared-skills/skills/review` 的软链接；harness 下的 4 个候选目录都没找到 |
+| REPORT_PATH | 调用方指定的路径 |
+
+源码没有改动。跑单测会在 `keyguardeditor/build/` 下更新构建产物和测试结果，这个目录已经被 git 忽略。
