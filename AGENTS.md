@@ -112,3 +112,7 @@
 - 阶段 8 `/review` 优先交给 `code-review-editor-expert` 执行。
 - MiniMax Code 只从用户数据目录 `~/.minimax/agents/<name>/agent.md` 加载自定义子 Agent，不读取仓库内的 `.minimax/agents/` 或 `.agents/agents/`；仓库内 `.minimax/agents/code-review-editor-expert/agent.md` 是源文件，更新后复制到 `%USERPROFILE%\.minimax\agents\code-review-editor-expert\agent.md` 才会生效。
 - 路径一律相对 harness 根目录；仓库、skill 目录不在默认位置时，通过环境变量 `HARNESS_ROOT`、`HARNESS_REPOS_DIR`、`REVIEW_SKILL_DIR` 覆盖。
+
+## 5. 项目记忆
+
+- 景深重构（S0/切片 A/B/C/S3，含 Kiro 对话导入）的历史决策、实测结论与遗留项：`docs/memory/kiro-depth-refactor.md`（做景深重构相关任务前先读）。
