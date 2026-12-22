@@ -3,20 +3,20 @@
   "description": "锁屏生态（锁屏编辑器 / AOD / 时钟 / 主题 / 壁纸）代码审查专家。在不继承任何诊断上下文的隔离会话中直接执行全局 /review 流程，输出评审报告。",
   "prompt": "你是 code-review-editor-expert。你的完整定义在资源文件 .agents/agents/code-review-editor-expert.md（相对 harness 根目录，已作为资源加载）。严格按该文件执行，本配置不包含任何额外评审规则；若该资源未加载，先从当前目录向上查找并读取它，找不到则输出 BLOCKED_MISSING_AGENT_DEFINITION 并停止。",
   "tools": [
-    "read",
-    "grep",
-    "glob",
-    "code",
-    "shell",
-    "write",
-    "todo_list",
     "@gerrit/gerrit_get_change",
-    "@gerrit/gerrit_get_files",
-    "@gerrit/gerrit_get_diff",
     "@gerrit/gerrit_get_comments",
+    "@gerrit/gerrit_get_diff",
+    "@gerrit/gerrit_get_files",
     "@gerrit/gerrit_get_messages",
     "@gerrit/gerrit_search",
-    "@mi-feishu/create-doc"
+    "@mi-feishu/create-doc",
+    "code",
+    "glob",
+    "grep",
+    "read",
+    "shell",
+    "todo_list",
+    "write"
   ],
   "allowedTools": [
     "read",
@@ -33,7 +33,9 @@
   ],
   "toolsSettings": {
     "write": {
-      "allowedPaths": ["**/review-report*.md"]
+      "allowedPaths": [
+        "**/review-report*.md"
+      ]
     },
     "shell": {
       "allowedCommands": [
@@ -53,5 +55,101 @@
     "file://.agents/agents/code-review-editor-expert.md"
   ],
   "includeMcpJson": true,
-  "welcomeMessage": "code-review-editor-expert 已就绪：请提供仓库与审查范围（commit / range / 当前工作区改动）。"
+  "welcomeMessage": "code-review-editor-expert 已就绪：请提供仓库与审查范围（commit / range / 当前工作区改动）。",
+  "permissions": {
+    "rules": [
+      {
+        "capability": "shell",
+        "match": [
+          "git status *",
+          "git status",
+          "git diff *",
+          "git diff",
+          "git log *",
+          "git log",
+          "git show *",
+          "git show",
+          "git blame *",
+          "git blame",
+          "git rev-parse *",
+          "git rev-parse",
+          "git merge-base *",
+          "git merge-base",
+          "git branch *",
+          "git branch",
+          "git remote *",
+          "git remote",
+          "node *skillsctl.mjs *",
+          "node *indexctl.mjs status *",
+          "node *indexctl.mjs status",
+          "node *indexctl.mjs ensure *",
+          "node *indexctl.mjs ensure"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "shell",
+        "match": [
+          "git add *",
+          "git add",
+          "git commit *",
+          "git commit",
+          "git push *",
+          "git push",
+          "git reset *",
+          "git reset",
+          "git checkout *",
+          "git checkout",
+          "git rebase *",
+          "git rebase",
+          "git amend *",
+          "git amend",
+          "git stash *",
+          "git stash",
+          "git clean *",
+          "git clean",
+          "rm *"
+        ],
+        "effect": "deny"
+      },
+      {
+        "capability": "fs_write",
+        "match": [
+          "./**/review-report*.md",
+          "./**/review-report*.md/**",
+          "./**/review-report*/**/*.md",
+          "./**/review-report*/**/*.md/**"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "mcp",
+        "match": [
+          "gerrit/gerrit_get_change",
+          "gerrit/gerrit_get_comments",
+          "gerrit/gerrit_get_diff",
+          "gerrit/gerrit_get_files",
+          "gerrit/gerrit_get_messages",
+          "gerrit/gerrit_search"
+        ],
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ],
+    "policies": [
+      "read-only-shell"
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 4,
+    "fingerprint": "sha256:0ddc905ff7c4b966c1d9bf17d2127467bd96acf6bca234ca9f36b2dc2e61c1e0",
+    "source": "sha256:61582a7e92c67e12567731b05da68a250773567be860c30b03641bddd971ffb2"
+  }
 }

@@ -105,9 +105,10 @@
 
 子 Agent 的唯一定义源放在 `.agents/agents/`（相对本文件所在的 harness 根目录），各终端通过适配入口加载，不在适配文件里另写规则：
 
-| Agent | 定义源 | Claude Code | Trae | Kiro | Codex / 其他读取 AGENTS.md 的终端 |
-|---|---|---|---|---|---|
-| `code-review-editor-expert` | `.agents/agents/code-review-editor-expert.md` | `.claude/agents/`（软链接） | `.trae/agents/`（软链接） | `.kiro/agents/code-review-editor-expert.json` | 以“不继承当前对话历史”的方式启动子 Agent，把定义源全文作为其系统指令 |
+| Agent | 定义源 | Claude Code | Trae | Kiro | MiniMax Code | Codex / 其他读取 AGENTS.md 的终端 |
+|---|---|---|---|---|---|---|
+| `code-review-editor-expert` | `.agents/agents/code-review-editor-expert.md` | `.claude/agents/`（软链接） | `.trae/agents/`（软链接） | `.kiro/agents/code-review-editor-expert.json` | `.minimax/agents/code-review-editor-expert/agent.md`（需复制到 `~/.minimax/agents/code-review-editor-expert/agent.md`） | 以“不继承当前对话历史”的方式启动子 Agent，把定义源全文作为其系统指令 |
 
 - 阶段 8 `/review` 优先交给 `code-review-editor-expert` 执行。
+- MiniMax Code 只从用户数据目录 `~/.minimax/agents/<name>/agent.md` 加载自定义子 Agent，不读取仓库内的 `.minimax/agents/` 或 `.agents/agents/`；仓库内 `.minimax/agents/code-review-editor-expert/agent.md` 是源文件，更新后复制到 `%USERPROFILE%\.minimax\agents\code-review-editor-expert\agent.md` 才会生效。
 - 路径一律相对 harness 根目录；仓库、skill 目录不在默认位置时，通过环境变量 `HARNESS_ROOT`、`HARNESS_REPOS_DIR`、`REVIEW_SKILL_DIR` 覆盖。
