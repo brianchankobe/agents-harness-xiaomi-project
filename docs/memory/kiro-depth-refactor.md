@@ -41,7 +41,7 @@
 - 34 条「判断错」问题单分类：口径不一致（S3 能解）/ 时序 / 不在编辑页 / 产品设计。
 - 涂鸦模板抠图判断（DoodleTemplateView）单独一个函数；`HierarchyImageView.isSupportHierarchy`（会话外，PadB 口径不同）不在本次范围。
 - 其他已知坑：`EffectsTemplateView:1615/1642` 加载框 show/hide 两次求 `shouldEnableHierarchy()` 有卡住风险；`KgVisualCheckBox` 只存一个监听器导致置灰提示旧副本失效；`EffectsTemplateView:1115` 滤镜支持条件；`BaseTemplateView:2170` 国际版画报不建景深按钮；`EditFragment.kt:1383-1386` 先 dispatch 后 `setGalleryOpened`。
-- **切片 C / 整链评审遗留**（P1 已处理 MN-6 `DEPTH_CONTROLLER_DEMO` 删除、MN-4 注释、场景单测参数改名/glass 分支对齐；MN-5 手抄 View 分支仍在，文件头注释基线 `dfc148a9b` 不是当前 HEAD 祖先（NT-1 残留）；MJ-1/MN-2/MN-3/N4 未见后续关闭记录）：（Kiro `sess_9b1dfd26`/`sess_de9f0e2d`，2026-12-16）：
+**切片 C / 整链评审遗留**（Kiro `sess_9b1dfd26`/`sess_de9f0e2d`，2026-12-16；P1 已处理 MN-6 `DEPTH_CONTROLLER_DEMO` 删除、MN-4 注释、场景单测参数改名/glass 分支对齐；MN-5 手抄 View 分支仍在，文件头注释基线 `dfc148a9b` 不是当前 HEAD 祖先（NT-1 残留）；MJ-1/MN-2/MN-3/N4 未见后续关闭记录）：
   - MJ-1（点景深方向改按状态算，待真机确认，切片 A 引入）；
   - M1/MN-1/NT-2（`SourceChecked` 每次回首帧打 `Log.i`）；
   - MN-2（视频切时钟/视频有景深资源时点击新增 `VIDEO_*` onlySet 写入）；
@@ -79,6 +79,6 @@
 | `sess_2be59122-affd-4abe-be7a-31de548b7d7f` | S3 重构方向独立评估（subagent） | 2026-12-17 | 302 KB | 同上 |
 | `sess_258f7746-c365-47c3-ae0a-640db0671e62` | goal：方案 HTML + openspec apply | 2026-12-21 | 1.2 MB | 同上 |
 
-- 导出包：`kiro-77506275-景深重构会话.tar.gz`（1480 条、2026-11-27 ~ 2026-12-04 早段导出，cwd 为 `/home/mi/chenyangye/agent-harness-xiaomi-project-refactor`；105 条 Prompt 全部能在本地主会话中命中，本地会话记录到 12-22，导出包没有超出本地会话的新增内容）。
+- 导出包：`kiro-77506275-景深重构会话.tar.gz`（1480 条、2026-11-27 ~ 2026-12-04 早段导出，cwd 为 `/home/mi/chenyangye/agent-harness-xiaomi-project-refactor`；105 条 Prompt 全部能在本地主会话中命中；导出包事件结构与本地 `messages.jsonl` 不同，非 Prompt 条目未能逐条对应；本地主会话覆盖到 12-22，更完整）。
 - 逐条摘录（用户消息 + 助手 Say）归档在本目录 `kiro-extracts/`：`kiro_cli_extract.txt`、`kiro_goal_extract.txt`、`kiro_rev1_extract.txt`、`kiro_rev2_extract.txt`、`kiro_sub17_extract.txt`。
 - 补充：`~/.kiro/memories/memories.db` 为空（Kiro 本地记忆库无内容，本次从会话 `messages.jsonl` 提取）；与景深重构无关的 Kiro 会话（TR4/述职/绩效/其他工作区等）未纳入。
