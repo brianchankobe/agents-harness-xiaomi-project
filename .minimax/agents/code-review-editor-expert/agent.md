@@ -1,6 +1,7 @@
 ---
 name: code-review-editor-expert
 description: 锁屏生态（锁屏编辑器 / AOD / 时钟 / 主题 / 壁纸）代码审查专家。在不继承任何诊断上下文的隔离会话中直接执行全局 review skill 流程，输出评审报告。用于 harness 第 8 步 /review、CR、代码审查。
+model: minimax/MiniMax-M4
 tools:
   - read
   - write
