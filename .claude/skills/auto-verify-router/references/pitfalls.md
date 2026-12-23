@@ -31,3 +31,8 @@
 | 国际版编辑中按 Home 后回不到编辑页 | klee 编辑器退到后台就结束 | 「编辑到一半去开画报」这类场景走不到，不测（用户决定） |
 | 国内画报模板进编辑页后，等「壁纸」按钮超时 | 画报模板底部整排按钮都不显示（「轮播时暂不支持编辑壁纸效果」） | `Run.custom("kg_btn_editor_cancel")` 改等取消按钮（GL1、GL2 已改） |
 | 对照组结论对不上，按钮日志文字也不同 | 画报关那组是在另一个包上跑的（脚本试跑时装的是正式包） | 对照组和实验组必须同一个包；跑前 `md5sum` 核对，试跑结果不作对照 |
+| 链 A 默认动画下抓不到（手机上返回后截图 ~120ms 就 complete、daemon 被 cancel，destroy 晚 ~0.4s） | 默认动画面板拉长了 destroy 延迟 | `repro.py run A --anim-off`（临时关窗口/过渡动画，脚本 finally 恢复；需先征得用户同意） |
+| dumpheap 出来 `mDestroyed=False`，没有泄漏 | `am dumpheap` 冻住主线程，onDestroy 还没跑到就抓了快照 | 返回后等 destroy 完成再 dump：链 C 用 `--wait 0.50`（默认），链 A 关动画后 `--wait 0.15` 足够 |
+| dumpheap 抓不到 com.miui.aod 的 EditorActivity | EditorActivity 在 `com.miui.aod:keyguardeditor` 进程，不是主进程 | 进程名写 `com.miui.aod:keyguardeditor`；`repro.py` 已内置 |
+| `am dumpheap` 报权限错误 | user 包需要 root | `adb root`（`ro.debuggable=1`）或用设备 su；`repro.py` 会先尝试 adb root |
+| 设备 `/data/local/tmp` 堆满 50MB 级 hprof | 每次 dumpheap 40~60MB | `repro.py` pull 后自动 `rm` 远端临时文件；手抓时自己清理 |
