@@ -69,9 +69,10 @@ python3 scripts/leak_repro/repro.py run C --serial <sn> --out <问题工作目�
 
 注意 `--wait` 必须等 onDestroy 完成（默认动画下约 0.4s）。`am dumpheap` 会冻住主线程：返回后 0.15s 就 dump 会看到 `mDestroyed=False`，不算泄漏。
 
-判定（hprof）：
-- `EditorActivity` 有 `mDestroyed=True` 实例；
-- `TemplatePreviewView$alphaHideAnimationLayer$1`的 `this$0` → `TemplatePreviewView`，其 `mContext` 是该 destroyed `EditorActivity`；
+判定（hprof，必须 GC Root 强可达，hprof 里也有未回收垃圾对象）：
+- `EditorActivity` 有 `mDestroyed=True` 实例且从 GC Root 可达；
+- `TemplatePreviewView$alphaHideAnimationLayer$1` 的 `this$0` → `TemplatePreviewView`，其 `mContext` 是该 destroyed `EditorActivity`；
+- 同类：`MyTemplateViewHolder$switchHomeLayer$animConfig$1` 的 `this$0` → `MyTemplateViewHolder` → context 为 destroyed `EditorActivity`（原单 steppe hprof 里也可达，修链 C 时要一起改）；
 - `animationLayer.mTransformationInfo.mAlpha` 接近 0（动画快结束），对应 `miuix.animation.ViewTarget.animManager.mRunningAnimCount > 0`。
 
 实测：0.18 / 0.21 / 0.24s 返回 + wait 0.50s，3/3 命中（3 个 listener，alpha≈0.005）。动画结束 Folme 会释放 listener，是有界滞留（隔 98s 的第二份 hprof 已 NO APPLICATION LEAK），但在 MTBF“destroy 后 0.1~0.2s 抓堆”的口径下会被报。
