@@ -12,6 +12,7 @@
       动画结束会释放，属短时有界滞留（需在动画结束前 dump）。
 """
 import argparse
+import collections
 import os
 import subprocess
 import sys
@@ -28,6 +29,8 @@ ACT_CLS = "com.miui.keyguard.editor.EditorActivity"
 DAEMON = "com.miui.keyguard.editor.utils.DeviceScreenshotHelper$takeCaptureForMultiScreenMode$2$daemon$1"
 RUNNABLE = "kotlinx.coroutines.android.HandlerContext$scheduleResumeAfterDelay$$inlined$Runnable$1"
 LISTENER = "com.miui.keyguard.editor.homepage.view.TemplatePreviewView$alphaHideAnimationLayer$1"
+HOLDER = "com.miui.keyguard.editor.homepage.view.adapter.MyTemplateViewHolder"
+HOLDER_LISTENER = "com.miui.keyguard.editor.homepage.view.adapter.MyTemplateViewHolder$switchHomeLayer$animConfig$1"
 
 DEFAULTS = {
     "A": {"timing": 0.30, "wait": 0.15, "force_stop": False},
@@ -171,30 +174,69 @@ def _handler_lambda(h, daemon):
     return None, None
 
 
+def _reachable(h):
+    """GC Root 强可达对象集合（跳过 Android 弱根；hprof 里也有未回收垃圾对象，不能只看实例是否存在）。"""
+    weak = {0x89, 0x8A, 0x8B, 0x8D, 0x8E, 0x90}
+    roots = []
+    for t, ids in h.roots.items():
+        if t in weak:
+            continue
+        roots += ids
+    seen = set()
+    q = collections.deque()
+    for r in roots:
+        if r not in seen:
+            seen.add(r)
+            q.append(r)
+    while q:
+        o = q.popleft()
+        if o in h.inst:
+            for decl, n, ty, v in h.fields(o):
+                if ty == 2 and v and not (n == "referent" and decl == "java.lang.ref.Reference"):
+                    if v not in seen:
+                        seen.add(v)
+                        q.append(v)
+        elif o in h.objarr:
+            for v in h.objarr[o][1]:
+                if v and v not in seen:
+                    seen.add(v)
+                    q.append(v)
+        elif o in h.class_dump:
+            for n, (ty, v) in h.class_dump[o][2].items():
+                if ty == 2 and v and v not in seen:
+                    seen.add(v)
+                    q.append(v)
+    return seen
+
+
 def check_hprof(path, chain="all", verbose=True):
     h = Hprof(path)
     out = {"path": path, "A": False, "C": False, "details": []}
+    reach = _reachable(h)
 
     acts = {}
     for a in h.instances_of(ACT_CLS):
         acts[a] = (gf(h, a, "mIdent"), gf(h, a, "mDestroyed"))
     destroyed = {a for a, (_, dd) in acts.items() if dd}
-    out["details"].append("EditorActivity: %s" % acts)
+    destroyed_r = {a for a in destroyed if a in reach}
+    out["details"].append(
+        "EditorActivity: %s (destroyed=%d, GC-root reachable destroyed=%d)"
+        % (acts, len(destroyed), len(destroyed_r)))
 
     if chain in ("all", "A"):
         daemons = h.instances_of(DAEMON)
         mq_run = _walk_mq(h)
         pending = []
         for msg, cb, when in mq_run:
-            if RUNNABLE in (h.cls(cb) or ""):
+            if RUNNABLE in (h.cls(cb) or "") and cb in reach:
                 k = _daemon_from_runnable(h, cb)
-                if k:
+                if k and k in reach:
                     handler, cb_lam = _handler_lambda(h, k)
                     pending.append((msg, when, k, handler, cb_lam))
-        links = _main_fragment_links(h, destroyed)
+        links = [x for x in _main_fragment_links(h, destroyed_r) if x[0] in reach]
         out["details"].append(
-            "[A] daemon=%d pending_daemon_msgs=%d destroyed=%d mainfragment_links=%s"
-            % (len(daemons), len(pending), len(destroyed),
+            "[A] daemon=%d pending_daemon_msgs=%d destroyed_reachable=%d mainfragment_links=%s"
+            % (len(daemons), len(pending), len(destroyed_r),
                ["@%d.%s->@%d" % (mf, n, act) for mf, n, act, _ in links]))
         if pending and links:
             for msg, when, k, handler, cb_lam in pending[:3]:
@@ -209,27 +251,44 @@ def check_hprof(path, chain="all", verbose=True):
         ls = h.instances_of(LISTENER)
         hits = []
         for l in ls:
+            if l not in reach:
+                continue
             t = gf(h, l, "this$0")
             ctx = gf(h, t, "mContext") if t else None
-            if ctx and ctx in destroyed:
+            if ctx and ctx in destroyed_r:
                 al = gf(h, t, "animationLayer")
                 ti = gf(h, al, "mTransformationInfo")
                 alpha = gf(h, ti, "mAlpha") if ti else None
                 hits.append((l, t, ctx, alpha))
+        hls = h.instances_of(HOLDER_LISTENER)
+        hhits = []
+        for l in hls:
+            if l not in reach:
+                continue
+            t = gf(h, l, "this$0")
+            ctx = gf(h, t, "context") if t else None
+            if ctx and ctx in destroyed_r:
+                hhits.append((l, t, ctx))
         running = 0
         for vt in h.instances_of("miuix.animation.ViewTarget"):
+            if vt not in reach:
+                continue
             am = gf(h, vt, "animManager")
             cnt = gf(h, am, "mRunningAnimCount") if am else None
             if cnt and cnt > 0:
                 running += 1
         out["details"].append(
-            "[C] listeners=%d to_destroyed=%d runningViewTargets=%d"
-            % (len(ls), len(hits), running))
+            "[C] listeners=%d to_destroyed=%d holderListeners=%d to_destroyed=%d runningViewTargets=%d"
+            % (len(ls), len(hits), len(hls), len(hhits), running))
         for l, t, ctx, alpha in hits[:5]:
             out["details"].append(
                 "    listener@%d -> TemplatePreviewView@%d -> EditorActivity@%d destroyed=True alpha=%s"
                 % (l, t, ctx, alpha))
-        if hits:
+        for l, t, ctx in hhits[:5]:
+            out["details"].append(
+                "    holderListener@%d -> MyTemplateViewHolder@%d -> EditorActivity@%d destroyed=True"
+                % (l, t, ctx))
+        if hits or hhits:
             out["C"] = True
 
     if verbose:

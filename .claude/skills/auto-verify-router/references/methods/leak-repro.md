@@ -82,7 +82,7 @@ python3 scripts/leak_repro/repro.py run C --serial <sn> --out <问题工作目�
 python3 scripts/leak_repro/repro.py check <hprof> [A|C|all]
 ```
 
-输出 `verdict: A=HIT` / `C=HIT`，命中退出码 0，否则 1。`run` 命中返回 0，未命中返回 1。脚本不依赖问题工作目录，`hprof_lite.py` 同目录自带。
+`check` 会先做 GC Root 可达性 BFS（跳过 Android 弱根），只把可达的 destroyed EditorActivity / 监听器算命中。输出 `verdict: A=HIT` / `C=HIT`，命中退出码 0，否则 1。`run` 命中返回 0，未命中返回 1。脚本不依赖问题工作目录，`hprof_lite.py` 同目录自带。
 
 ## 7. 命令速查与目录
 
